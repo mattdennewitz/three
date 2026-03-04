@@ -23,10 +23,12 @@ juce_add_plugin(ThreeSisters
     VST3_CATEGORIES Fx Filter
 )
 
-target_sources(ThreeSisters PRIVATE
+set(PLUGIN_SOURCES
     src/PluginProcessor.cpp
     src/PluginEditor.cpp
 )
+
+target_sources(ThreeSisters PRIVATE ${PLUGIN_SOURCES})
 
 target_compile_definitions(ThreeSisters PUBLIC
     JUCE_VST3_CAN_REPLACE_VST2=0
@@ -46,7 +48,7 @@ target_link_libraries(ThreeSisters
         juce::juce_recommended_warning_flags
 )
 
-# Testing
+# Testing (requires network on first configure to fetch Catch2)
 include(FetchContent)
 FetchContent_Declare(
     Catch2
@@ -55,11 +57,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(Catch2)
 
-add_executable(ThreeSistersTests
-    test/PluginTests.cpp
-    src/PluginProcessor.cpp
-    src/PluginEditor.cpp
-)
+add_executable(ThreeSistersTests test/PluginTests.cpp ${PLUGIN_SOURCES})
 target_link_libraries(ThreeSistersTests PRIVATE
     Catch2::Catch2WithMain
     juce::juce_audio_processors
@@ -67,18 +65,9 @@ target_link_libraries(ThreeSistersTests PRIVATE
     juce::juce_gui_basics
 )
 target_compile_definitions(ThreeSistersTests PRIVATE
-    JUCE_VST3_CAN_REPLACE_VST2=0
-    JUCE_WEB_BROWSER=0
-    JUCE_USE_CURL=0
-    DONT_SET_USING_JUCE_NAMESPACE=1
+    $<TARGET_PROPERTY:ThreeSisters,COMPILE_DEFINITIONS>
     JUCE_STANDALONE_APPLICATION=0
     JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=0
-    JucePlugin_Name="Three Sisters"
-    JucePlugin_IsSynth=0
-    JucePlugin_WantsMidiInput=0
-    JucePlugin_ProducesMidiOutput=0
-    JucePlugin_IsMidiEffect=0
-    JucePlugin_EditorRequiresKeyboardFocus=0
 )
 
 include(CTest)

@@ -12,7 +12,7 @@ void ThreeSistersEditor::paint(juce::Graphics& g)
 {
     g.fillAll(juce::Colours::darkgrey);
     g.setColour(juce::Colours::white);
-    g.setFont(20.0f);
+    g.setFont(juce::FontOptions(20.0f));
     g.drawFittedText("Three Sisters", getLocalBounds(), juce::Justification::centred, 1);
 }
 
