@@ -62,11 +62,11 @@ Plans:
   3. SPAN pushes LOW and HIGH cutoffs in opposite directions around the FREQ center, creating audible spectral spread that narrows to a single point at zero SPAN
   4. QUALITY clockwise drives resonance up to self-oscillation; QUALITY counterclockwise produces complementary/notch behavior -- both extremes produce stable output (no NaN, no inf, no silence, no explosion)
   5. Switching between crossover and formant modes produces a smooth crossfade with no clicks or dropouts
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 03-01: TBD
-- [ ] 03-02: TBD
+- [ ] 03-01-PLAN.md -- ThreeSistersEngine core with crossover mode, FREQ/SPAN/QUALITY parameter mapping, CW resonance (TDD)
+- [ ] 03-02-PLAN.md -- Formant mode, click-free mode crossfade, QUALITY CCW notch behavior, parameter extreme stability (TDD)
 
 ### Phase 4: JUCE Processor Integration
 **Goal**: The Three Sisters engine wired into a fully functional JUCE AudioProcessor with thread-safe parameters, state persistence, and correct behavior across sample rates
