@@ -61,6 +61,7 @@ set(DSP_TEST_SOURCES
     test/dsp/SVFTests.cpp
     test/dsp/ParameterSmootherTests.cpp
     test/dsp/FilterPairTests.cpp
+    test/dsp/ThreeSistersEngineTests.cpp
 )
 
 add_executable(ThreeSistersTests test/PluginTests.cpp ${DSP_TEST_SOURCES} ${PLUGIN_SOURCES})
