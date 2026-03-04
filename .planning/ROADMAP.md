@@ -30,11 +30,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. The built AU plugin passes `auval -a` validation
   4. Audio passes through the plugin unmodified (stereo in, stereo out, silent processing -- no gain change, no artifacts)
   5. The plugin reports zero samples latency to the host
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 01-01: TBD
-- [ ] 01-02: TBD
+- [ ] 01-01-PLAN.md -- Build system + plugin source (JUCE submodule, CMake, Makefile, pass-through AudioProcessor, Catch2 tests)
+- [ ] 01-02-PLAN.md -- Validation + Ableton verification (auval, stereo I/O, zero latency, human verify in DAW)
 
 ### Phase 2: Core DSP -- SVF and Filter Pair
 **Goal**: A rock-solid TPT state-variable filter that self-oscillates cleanly, with a cascaded pair configuration for 4-pole response -- all JUCE-free and unit-testable
