@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: in-progress
-last_updated: "2026-03-04T16:37:44Z"
+status: unknown
+last_updated: "2026-03-04T16:43:59.220Z"
 progress:
-  total_phases: 5
+  total_phases: 2
   completed_phases: 2
   total_plans: 4
   completed_plans: 4
