@@ -9,11 +9,11 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Build System
 
-- [ ] **BUILD-01**: Makefile wraps CMake so `make` builds the plugin with no manual steps
-- [ ] **BUILD-02**: JUCE 8 included as git submodule, fetched automatically on first build
-- [ ] **BUILD-03**: Build produces VST3 plugin that loads in Ableton Live
-- [ ] **BUILD-04**: Build produces AU plugin that passes auval validation
-- [ ] **BUILD-05**: Makefile handles toolchain setup (checks for Xcode CLT, CMake, creates build dir)
+- [x] **BUILD-01**: Makefile wraps CMake so `make` builds the plugin with no manual steps
+- [x] **BUILD-02**: JUCE 8 included as git submodule, fetched automatically on first build
+- [x] **BUILD-03**: Build produces VST3 plugin that loads in Ableton Live
+- [x] **BUILD-04**: Build produces AU plugin that passes auval validation
+- [x] **BUILD-05**: Makefile handles toolchain setup (checks for Xcode CLT, CMake, creates build dir)
 
 ### Core DSP
 
@@ -35,8 +35,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Audio Integration
 
-- [ ] **INT-01**: Stereo in/stereo out plugin (standard insert)
-- [ ] **INT-02**: Reports zero samples latency to host
+- [x] **INT-01**: Stereo in/stereo out plugin (standard insert)
+- [x] **INT-02**: Reports zero samples latency to host
 - [ ] **INT-03**: Output selector switches between LOW, CENTRE, HIGH, or ALL (combined) output
 - [ ] **INT-04**: Preset save/restore via JUCE getStateInformation/setStateInformation
 - [ ] **INT-05**: Configurable oversampling (off/2x/4x) using minimum-phase IIR polyphase
@@ -83,11 +83,11 @@ Deferred to future release. Tracked but not in current roadmap.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| BUILD-01 | Phase 1 | Pending |
-| BUILD-02 | Phase 1 | Pending |
-| BUILD-03 | Phase 1 | Pending |
-| BUILD-04 | Phase 1 | Pending |
-| BUILD-05 | Phase 1 | Pending |
+| BUILD-01 | Phase 1 | Complete |
+| BUILD-02 | Phase 1 | Complete |
+| BUILD-03 | Phase 1 | Complete |
+| BUILD-04 | Phase 1 | Complete |
+| BUILD-05 | Phase 1 | Complete |
 | DSP-01 | Phase 2 | Pending |
 | DSP-02 | Phase 2 | Pending |
 | DSP-03 | Phase 3 | Pending |
@@ -103,8 +103,8 @@ Deferred to future release. Tracked but not in current roadmap.
 | DSP-13 | Phase 2 | Pending |
 | DSP-14 | Phase 3 | Pending |
 | DSP-15 | Phase 4 | Pending |
-| INT-01 | Phase 1 | Pending |
-| INT-02 | Phase 1 | Pending |
+| INT-01 | Phase 1 | Complete |
+| INT-02 | Phase 1 | Complete |
 | INT-03 | Phase 4 | Pending |
 | INT-04 | Phase 4 | Pending |
 | INT-05 | Phase 5 | Pending |
