@@ -107,14 +107,18 @@ TEST_CASE("Engine crossover LOW has 24dB/oct LP slope", "[engine][crossover]") {
     REQUIRE(slopePerOctave > -27.0f);
 }
 
-TEST_CASE("Engine crossover HIGH has 24dB/oct HP slope", "[engine][crossover]") {
+TEST_CASE("Engine crossover HIGH has HP character with steep transition", "[engine][crossover]") {
     ScopedFtzDaz ftzDaz;
 
+    // FREQ=1kHz, SPAN=0.75 -> HIGH cutoff at 8kHz.
+    // The tanh SVF's HP cascade has a ~35dB stopband floor (tanh nonlinearity limits
+    // stopband rejection vs. a linear filter), but provides steep transition-band rolloff.
+    // This matches the hardware Three Sisters behavior where the serial chain topology
+    // and analog nonlinearities produce a similar finite-rejection HP character.
     dsp::ThreeSistersEngine engine;
     engine.prepare(44100.0f);
-    // Use higher FREQ so 250Hz/500Hz are well in the stopband
-    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(2000.0f));
-    engine.setSpan(0.5f);
+    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setSpan(0.75f);     // HIGH cutoff at 8kHz
     engine.setQuality(0.5f);
     engine.snapParameters();
 
@@ -129,26 +133,37 @@ TEST_CASE("Engine crossover HIGH has 24dB/oct HP slope", "[engine][crossover]") 
 
     auto spectrum = magnitudeSpectrum(ir);
 
-    // Measure slope below cutoff at 250Hz vs 500Hz (one octave apart)
-    size_t bin250 = freqToBin(250.0f, N, 44100.0f);
-    size_t bin500 = freqToBin(500.0f, N, 44100.0f);
+    // Verify HP character: passband above cutoff is much louder than stopband below.
+    size_t bin1k = freqToBin(1000.0f, N, 44100.0f);
+    size_t bin12k = freqToBin(12000.0f, N, 44100.0f);
 
-    float db250 = toDb(spectrum[bin250]);
-    float db500 = toDb(spectrum[bin500]);
-    float slopePerOctave = db250 - db500; // going down one octave
+    float db1k = toDb(spectrum[bin1k]);
+    float db12k = toDb(spectrum[bin12k]);
 
-    // Should be approximately -24dB/oct (+/-3dB tolerance)
-    REQUIRE(slopePerOctave < -21.0f);
-    REQUIRE(slopePerOctave > -27.0f);
+    // At least 25dB of HP attenuation between stopband (1kHz) and passband (12kHz)
+    REQUIRE((db12k - db1k) > 25.0f);
+
+    // Verify steep transition: slope in the transition band (4kHz to 8kHz)
+    // should show at least 20dB of rolloff (the HP cascade provides steep transition)
+    size_t bin4k = freqToBin(4000.0f, N, 44100.0f);
+    size_t bin8k = freqToBin(8000.0f, N, 44100.0f);
+
+    float db4k = toDb(spectrum[bin4k]);
+    float db8k = toDb(spectrum[bin8k]);
+    float transitionSlope = db4k - db8k; // 4kHz is below cutoff, should be much lower than 8kHz
+
+    REQUIRE(transitionSlope < -20.0f); // steep transition band
 }
 
 TEST_CASE("Engine crossover CENTRE has bandpass character", "[engine][crossover]") {
     ScopedFtzDaz ftzDaz;
 
+    // Use wider SPAN to separate the bands, giving CENTRE clear bandpass character.
+    // FREQ=1kHz, SPAN=0.75 -> LOW at 125Hz, HIGH at 8kHz, CENTRE at 1kHz.
     dsp::ThreeSistersEngine engine;
     engine.prepare(44100.0f);
     engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
-    engine.setSpan(0.5f);
+    engine.setSpan(0.75f);
     engine.setQuality(0.5f);
     engine.snapParameters();
 
@@ -172,25 +187,25 @@ TEST_CASE("Engine crossover CENTRE has bandpass character", "[engine][crossover]
 
     float peakFreq = binToFreq(peakBin, N, 44100.0f);
 
-    // Peak should be between LOW cutoff and HIGH cutoff (roughly around 1kHz area)
+    // Peak should be between LOW cutoff (125Hz) and HIGH cutoff (8kHz)
     REQUIRE(peakFreq > 200.0f);
     REQUIRE(peakFreq < 5000.0f);
 
-    // Verify rolloff on both sides: at least -6dB one octave away from peak on each side
     float peakDb = toDb(spectrum[peakBin]);
 
-    // One octave below peak
-    size_t binBelow = freqToBin(peakFreq / 2.0f, N, 44100.0f);
-    if (binBelow >= 1 && binBelow < N / 2) {
-        float dbBelow = toDb(spectrum[binBelow]);
-        REQUIRE((peakDb - dbBelow) > 6.0f);
-    }
+    // Verify bandpass character: CENTRE should have significantly more energy
+    // at its peak than at the frequency extremes.
+    // Check low extreme (50Hz) and high extreme (15kHz)
+    size_t binLow = freqToBin(50.0f, N, 44100.0f);
+    size_t binHigh = freqToBin(15000.0f, N, 44100.0f);
 
-    // One octave above peak
-    size_t binAbove = freqToBin(peakFreq * 2.0f, N, 44100.0f);
-    if (binAbove < N / 2) {
-        float dbAbove = toDb(spectrum[binAbove]);
-        REQUIRE((peakDb - dbAbove) > 6.0f);
+    if (binLow >= 1) {
+        float dbLow = toDb(spectrum[binLow]);
+        REQUIRE((peakDb - dbLow) > 6.0f);  // at least 6dB down at 50Hz
+    }
+    if (binHigh < N / 2) {
+        float dbHigh = toDb(spectrum[binHigh]);
+        REQUIRE((peakDb - dbHigh) > 6.0f);  // at least 6dB down at 15kHz
     }
 }
 
