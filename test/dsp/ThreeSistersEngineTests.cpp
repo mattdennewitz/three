@@ -659,6 +659,243 @@ TEST_CASE("Engine QUALITY neutral has no notch", "[engine][notch]") {
     REQUIRE(dbCutoff > interpolated - 6.0f);
 }
 
+// --- Mode Crossfade Tests ---
+
+TEST_CASE("Engine mode crossfade is click-free", "[engine][crossfade]") {
+    ScopedFtzDaz ftzDaz;
+
+    dsp::ThreeSistersEngine engine;
+    engine.prepare(44100.0f);
+    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setSpan(0.5f);
+    engine.setQuality(0.5f);
+    engine.setMode(0.0f);  // start in crossover
+    engine.snapParameters();
+
+    // Process 100ms of 440Hz sine to settle state
+    for (int i = 0; i < 4410; ++i) {
+        float input = std::sin(2.0f * static_cast<float>(M_PI) * 440.0f * static_cast<float>(i) / 44100.0f);
+        engine.process(input);
+    }
+
+    // Switch to formant (do NOT snap -- let smoother transition)
+    engine.setMode(1.0f);
+
+    // Process another 4410 samples during transition
+    float prevAll = 0.0f;
+    float maxDelta = 0.0f;
+    bool anyNonZero = false;
+
+    for (int i = 0; i < 4410; ++i) {
+        float input = std::sin(2.0f * static_cast<float>(M_PI) * 440.0f * static_cast<float>(i + 4410) / 44100.0f);
+        auto out = engine.process(input);
+
+        if (i > 0) {
+            float delta = std::abs(out.all - prevAll);
+            maxDelta = std::max(maxDelta, delta);
+        }
+        if (std::abs(out.all) > 0.001f)
+            anyNonZero = true;
+        prevAll = out.all;
+    }
+
+    // No click: max sample-to-sample delta should be small
+    REQUIRE(maxDelta < 0.1f);
+    // No dropout: signal should be present throughout
+    REQUIRE(anyNonZero);
+}
+
+TEST_CASE("Engine mode crossfade settles to single path", "[engine][crossfade]") {
+    ScopedFtzDaz ftzDaz;
+
+    // Engine A: switch from crossover to formant and let settle
+    dsp::ThreeSistersEngine engineA;
+    engineA.prepare(44100.0f);
+    engineA.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engineA.setSpan(0.5f);
+    engineA.setQuality(0.5f);
+    engineA.setMode(0.0f);
+    engineA.snapParameters();
+
+    // Settle in crossover
+    for (int i = 0; i < 4410; ++i) {
+        float input = std::sin(2.0f * static_cast<float>(M_PI) * 440.0f * static_cast<float>(i) / 44100.0f);
+        engineA.process(input);
+    }
+
+    // Switch and let fully converge (~15ms * 5 = ~75ms = ~3300 samples; use 8000 for safety)
+    engineA.setMode(1.0f);
+    for (int i = 0; i < 8000; ++i) {
+        float input = std::sin(2.0f * static_cast<float>(M_PI) * 440.0f * static_cast<float>(i + 4410) / 44100.0f);
+        engineA.process(input);
+    }
+
+    // Engine B: pure formant mode from the start
+    dsp::ThreeSistersEngine engineB;
+    engineB.prepare(44100.0f);
+    engineB.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engineB.setSpan(0.5f);
+    engineB.setQuality(0.5f);
+    engineB.setMode(1.0f);
+    engineB.snapParameters();
+
+    // Process same settle period as A
+    for (int i = 0; i < 12410; ++i) {
+        float input = std::sin(2.0f * static_cast<float>(M_PI) * 440.0f * static_cast<float>(i) / 44100.0f);
+        engineB.process(input);
+    }
+
+    // Compare outputs for the next 1000 samples -- should be similar
+    float maxDiff = 0.0f;
+    for (int i = 0; i < 1000; ++i) {
+        int sampleIdx = 12410 + i;
+        float input = std::sin(2.0f * static_cast<float>(M_PI) * 440.0f * static_cast<float>(sampleIdx) / 44100.0f);
+        auto outA = engineA.process(input);
+        auto outB = engineB.process(input);
+        float diff = std::abs(outA.all - outB.all);
+        maxDiff = std::max(maxDiff, diff);
+    }
+
+    // After settling, outputs should be very close (within 0.05 tolerance
+    // to account for different SVF state histories)
+    REQUIRE(maxDiff < 0.05f);
+}
+
+// --- Stability Tests ---
+
+TEST_CASE("Engine stable at all parameter extremes", "[engine][stability]") {
+    ScopedFtzDaz ftzDaz;
+
+    const float freqValues[] = { 0.0f, 0.5f, 1.0f };
+    const float spanValues[] = { 0.0f, 0.5f, 1.0f };
+    const float qualityValues[] = { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f };
+    const float modeValues[] = { 0.0f, 1.0f };
+
+    int combinationsTested = 0;
+
+    for (float freq : freqValues) {
+        for (float span : spanValues) {
+            for (float quality : qualityValues) {
+                for (float mode : modeValues) {
+                    dsp::ThreeSistersEngine engine;
+                    engine.prepare(44100.0f);
+                    engine.setFreq(freq);
+                    engine.setSpan(span);
+                    engine.setQuality(quality);
+                    engine.setMode(mode);
+                    engine.snapParameters();
+
+                    bool anyNaN = false;
+                    bool anyInf = false;
+                    float maxAbs = 0.0f;
+
+                    for (int i = 0; i < 1000; ++i) {
+                        float input = std::sin(2.0f * static_cast<float>(M_PI) * 440.0f * static_cast<float>(i) / 44100.0f);
+                        auto out = engine.process(input);
+
+                        if (std::isnan(out.low) || std::isnan(out.centre) || std::isnan(out.high) || std::isnan(out.all))
+                            anyNaN = true;
+                        if (std::isinf(out.low) || std::isinf(out.centre) || std::isinf(out.high) || std::isinf(out.all))
+                            anyInf = true;
+
+                        maxAbs = std::max(maxAbs, std::abs(out.low));
+                        maxAbs = std::max(maxAbs, std::abs(out.centre));
+                        maxAbs = std::max(maxAbs, std::abs(out.high));
+                        maxAbs = std::max(maxAbs, std::abs(out.all));
+                    }
+
+                    INFO("FREQ=" << freq << " SPAN=" << span << " QUALITY=" << quality << " MODE=" << mode);
+                    REQUIRE_FALSE(anyNaN);
+                    REQUIRE_FALSE(anyInf);
+                    REQUIRE(maxAbs < 50.0f);
+
+                    combinationsTested++;
+                }
+            }
+        }
+    }
+
+    // Verify we tested all 90 combinations (3*3*5*2)
+    REQUIRE(combinationsTested == 90);
+}
+
+TEST_CASE("Engine stable during rapid frequency sweep", "[engine][stability]") {
+    ScopedFtzDaz ftzDaz;
+
+    dsp::ThreeSistersEngine engine;
+    engine.prepare(44100.0f);
+    engine.setSpan(0.5f);
+    engine.setQuality(0.75f);
+    engine.setMode(0.0f);
+    engine.snapParameters();
+
+    bool anyNaN = false;
+    bool anyInf = false;
+
+    for (int i = 0; i < 1000; ++i) {
+        // Sweep FREQ linearly from 0.0 to 1.0
+        float freq = static_cast<float>(i) / 999.0f;
+        engine.setFreq(freq);
+
+        float input = std::sin(2.0f * static_cast<float>(M_PI) * 440.0f * static_cast<float>(i) / 44100.0f);
+        auto out = engine.process(input);
+
+        if (std::isnan(out.low) || std::isnan(out.centre) || std::isnan(out.high) || std::isnan(out.all))
+            anyNaN = true;
+        if (std::isinf(out.low) || std::isinf(out.centre) || std::isinf(out.high) || std::isinf(out.all))
+            anyInf = true;
+    }
+
+    REQUIRE_FALSE(anyNaN);
+    REQUIRE_FALSE(anyInf);
+}
+
+TEST_CASE("Engine denormal safe after silence", "[engine][denormals]") {
+    ScopedFtzDaz ftzDaz;
+
+    dsp::ThreeSistersEngine engine;
+    engine.prepare(44100.0f);
+    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setSpan(0.5f);
+    engine.setQuality(0.5f);
+    engine.setMode(0.0f);
+    engine.snapParameters();
+
+    bool anyNaN = false;
+    bool anyInf = false;
+
+    // Process 0.5s of 440Hz sine
+    for (int i = 0; i < 22050; ++i) {
+        float input = std::sin(2.0f * static_cast<float>(M_PI) * 440.0f * static_cast<float>(i) / 44100.0f);
+        auto out = engine.process(input);
+
+        if (std::isnan(out.low) || std::isnan(out.centre) || std::isnan(out.high) || std::isnan(out.all))
+            anyNaN = true;
+        if (std::isinf(out.low) || std::isinf(out.centre) || std::isinf(out.high) || std::isinf(out.all))
+            anyInf = true;
+    }
+
+    // Process 1s of silence
+    dsp::EngineOutput finalOut;
+    for (int i = 0; i < 44100; ++i) {
+        finalOut = engine.process(0.0f);
+
+        if (std::isnan(finalOut.low) || std::isnan(finalOut.centre) || std::isnan(finalOut.high) || std::isnan(finalOut.all))
+            anyNaN = true;
+        if (std::isinf(finalOut.low) || std::isinf(finalOut.centre) || std::isinf(finalOut.high) || std::isinf(finalOut.all))
+            anyInf = true;
+    }
+
+    REQUIRE_FALSE(anyNaN);
+    REQUIRE_FALSE(anyInf);
+
+    // Final outputs should have decayed to near-zero
+    REQUIRE(std::abs(finalOut.low) < 0.01f);
+    REQUIRE(std::abs(finalOut.centre) < 0.01f);
+    REQUIRE(std::abs(finalOut.high) < 0.01f);
+    REQUIRE(std::abs(finalOut.all) < 0.01f);
+}
+
 // --- Reset Test ---
 
 TEST_CASE("Engine reset clears state", "[engine][reset]") {
