@@ -14,28 +14,29 @@ struct FilterPairOutput {
 class FilterPair {
 public:
     void prepare(float sampleRate) {
-        (void)sampleRate;
-        // TODO: implement
+        stage1_.prepare(sampleRate);
+        stage2_.prepare(sampleRate);
     }
 
     void setFrequency(float freqHz) {
-        (void)freqHz;
-        // TODO: implement
+        stage1_.setFrequency(freqHz);
+        stage2_.setFrequency(freqHz);
     }
 
     void setResonance(float Q) {
-        (void)Q;
-        // TODO: implement
+        stage1_.setResonance(Q);
+        stage2_.setResonance(Q);
     }
 
     FilterPairOutput process(float input) {
-        (void)input;
-        // TODO: implement -- returns zeros for now
-        return {};
+        auto out1 = stage1_.process(input);
+        auto out2 = stage2_.process(out1.lp);
+        return { .stage1 = out1, .stage2 = out2 };
     }
 
     void reset() {
-        // TODO: implement
+        stage1_.reset();
+        stage2_.reset();
     }
 
 private:
