@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Build System and Plugin Shell** - Makefile/CMake/JUCE toolchain producing a silent pass-through plugin that loads in Ableton
 - [x] **Phase 2: Core DSP -- SVF and Filter Pair** - TPT state-variable filter with self-oscillation, cascaded pair, saturation, and parameter smoothing
-- [ ] **Phase 3: Three Sisters Engine** - Three-band routing with crossover/formant modes, FREQ/SPAN/QUALITY mappings, and mode switching
+- [x] **Phase 3: Three Sisters Engine** - Three-band routing with crossover/formant modes, FREQ/SPAN/QUALITY mappings, and mode switching
 - [ ] **Phase 4: JUCE Processor Integration** - AudioProcessor with APVTS parameters, state save/restore, output selector, and multi-sample-rate correctness
 - [ ] **Phase 5: UI and Oversampling** - Minimal editor with knobs and controls, plus configurable oversampling
 
@@ -66,7 +66,7 @@ Plans:
 
 Plans:
 - [x] 03-01-PLAN.md -- ThreeSistersEngine core with crossover mode, FREQ/SPAN/QUALITY parameter mapping, CW resonance (TDD)
-- [ ] 03-02-PLAN.md -- Formant mode, click-free mode crossfade, QUALITY CCW notch behavior, parameter extreme stability (TDD)
+- [x] 03-02-PLAN.md -- Formant mode, click-free mode crossfade, QUALITY CCW notch behavior, parameter extreme stability (TDD)
 
 ### Phase 4: JUCE Processor Integration
 **Goal**: The Three Sisters engine wired into a fully functional JUCE AudioProcessor with thread-safe parameters, state persistence, and correct behavior across sample rates
@@ -76,10 +76,11 @@ Plans:
   1. The output selector switches between LOW, CENTRE, HIGH, and ALL outputs, and each selection produces audibly distinct filtered output in the DAW
   2. Saving and reloading an Ableton project restores all plugin parameters to their saved values (preset persistence works)
   3. The plugin produces consistent sound character when switching between 44.1k, 48k, 88.2k, 96k, and 192k sample rates -- same filter shape, same self-oscillation pitch at same FREQ setting
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 04-01: TBD
+- [ ] 04-01-PLAN.md -- APVTS parameters, dual-mono engine wiring, output selector with crossfade (TDD)
+- [ ] 04-02-PLAN.md -- State persistence, multi-sample-rate verification, DAW human-verify checkpoint (TDD)
 
 ### Phase 5: UI and Oversampling
 **Goal**: A minimal, functional plugin editor with knobs for all parameters, plus configurable oversampling for quality at high frequencies
@@ -98,12 +99,12 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Build System and Plugin Shell | 2/2 | Complete | 2026-03-04 |
 | 2. Core DSP -- SVF and Filter Pair | 2/2 | Complete | 2026-03-04 |
-| 3. Three Sisters Engine | 1/2 | In progress | - |
-| 4. JUCE Processor Integration | 0/? | Not started | - |
+| 3. Three Sisters Engine | 2/2 | Complete | 2026-03-04 |
+| 4. JUCE Processor Integration | 0/2 | Not started | - |
 | 5. UI and Oversampling | 0/? | Not started | - |
