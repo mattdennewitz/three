@@ -1,0 +1,123 @@
+# Requirements: Three Sisters Plugin
+
+**Defined:** 2026-03-03
+**Core Value:** Faithful recreation of the Three Sisters filter topology and sound character
+
+## v1 Requirements
+
+Requirements for initial release. Each maps to roadmap phases.
+
+### Build System
+
+- [ ] **BUILD-01**: Makefile wraps CMake so `make` builds the plugin with no manual steps
+- [ ] **BUILD-02**: JUCE 8 included as git submodule, fetched automatically on first build
+- [ ] **BUILD-03**: Build produces VST3 plugin that loads in Ableton Live
+- [ ] **BUILD-04**: Build produces AU plugin that passes auval validation
+- [ ] **BUILD-05**: Makefile handles toolchain setup (checks for Xcode CLT, CMake, creates build dir)
+
+### Core DSP
+
+- [ ] **DSP-01**: Custom TPT (Cytomic) state-variable filter with simultaneous LP/BP/HP outputs
+- [ ] **DSP-02**: Two SVFs cascaded per filter band (LOW, CENTRE, HIGH) for 4-pole response
+- [ ] **DSP-03**: Crossover mode — LOW as 24dB/oct lowpass, HIGH as 24dB/oct highpass, CENTRE as bandpass
+- [ ] **DSP-04**: Formant mode — all three filters operate as 12dB/oct bandpass
+- [ ] **DSP-05**: Click-free crossfade when switching between crossover and formant modes
+- [ ] **DSP-06**: FREQ knob shifts all three cutoff frequencies in parallel with exponential (V/Oct-style) mapping
+- [ ] **DSP-07**: SPAN knob pushes LOW and HIGH cutoffs in opposite directions around FREQ center
+- [ ] **DSP-08**: QUALITY knob clockwise half — resonance from zero up to self-oscillation
+- [ ] **DSP-09**: QUALITY knob counterclockwise half — complementary/notch filter behavior
+- [ ] **DSP-10**: Self-oscillation produces clean sine waves at cutoff frequencies (tanh saturation in feedback path)
+- [ ] **DSP-11**: Per-sample exponential parameter smoothing on all knob parameters (~5-10ms time constant)
+- [ ] **DSP-12**: Denormal protection via ScopedNoDenormals in processBlock
+- [ ] **DSP-13**: Soft saturation (tanh) at SVF integrator outputs for analog-style gain staging
+- [ ] **DSP-14**: Stable output at all parameter extremes — no NaN, inf, silence, or explosion
+- [ ] **DSP-15**: Consistent sound across sample rates (44.1k, 48k, 88.2k, 96k, 192k)
+
+### Audio Integration
+
+- [ ] **INT-01**: Stereo in/stereo out plugin (standard insert)
+- [ ] **INT-02**: Reports zero samples latency to host
+- [ ] **INT-03**: Output selector switches between LOW, CENTRE, HIGH, or ALL (combined) output
+- [ ] **INT-04**: Preset save/restore via JUCE getStateInformation/setStateInformation
+- [ ] **INT-05**: Configurable oversampling (off/2x/4x) using minimum-phase IIR polyphase
+
+### User Interface
+
+- [ ] **UI-01**: Minimal, functional UI with knobs for FREQ, SPAN, QUALITY
+- [ ] **UI-02**: Mode toggle control (crossover/formant)
+- [ ] **UI-03**: Output selector control (LOW/CENTRE/HIGH/ALL)
+- [ ] **UI-04**: Oversampling selector control (off/2x/4x)
+
+## v2 Requirements
+
+Deferred to future release. Tracked but not in current roadmap.
+
+### DSP Enhancements
+
+- **DSP-V2-01**: Filter pinging — transients excite resonant filters for percussive tones
+- **DSP-V2-02**: Vactrol simulation — nonlinear response curves on parameter changes
+- **DSP-V2-03**: Analog-matched OTA nonlinearity for hardware-accurate saturation character
+
+### UX Enhancements
+
+- **UX-V2-01**: DAW automation parameter exposure for all knobs
+- **UX-V2-02**: Frequency display (Hz readout) showing actual cutoff frequencies
+- **UX-V2-03**: Tuning reference showing note name during self-oscillation
+- **UX-V2-04**: Resizable UI
+- **UX-V2-05**: A/B comparison state toggle
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Built-in LFO/envelope modulation | DAW provides automation; modulation UI is massive scope |
+| Multi-output routing | Ableton doesn't support multi-out effects well; output selector covers the use case |
+| Hardware-skeuomorphic UI | Slow to build, no sonic value, dated quickly |
+| FM/cross-modulation patching | Internal routing complexity with limited plugin benefit |
+| MPE/polyphonic support | Three Sisters is monophonic; filter effect, not a synth |
+| MIDI note input for filter freq | FREQ knob + DAW MIDI mapping covers this |
+| Windows/Linux support | macOS only for now; JUCE makes cross-platform easy later |
+| Linear-phase oversampling | Unacceptable latency for real-time filter effect |
+
+## Traceability
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| BUILD-01 | — | Pending |
+| BUILD-02 | — | Pending |
+| BUILD-03 | — | Pending |
+| BUILD-04 | — | Pending |
+| BUILD-05 | — | Pending |
+| DSP-01 | — | Pending |
+| DSP-02 | — | Pending |
+| DSP-03 | — | Pending |
+| DSP-04 | — | Pending |
+| DSP-05 | — | Pending |
+| DSP-06 | — | Pending |
+| DSP-07 | — | Pending |
+| DSP-08 | — | Pending |
+| DSP-09 | — | Pending |
+| DSP-10 | — | Pending |
+| DSP-11 | — | Pending |
+| DSP-12 | — | Pending |
+| DSP-13 | — | Pending |
+| DSP-14 | — | Pending |
+| DSP-15 | — | Pending |
+| INT-01 | — | Pending |
+| INT-02 | — | Pending |
+| INT-03 | — | Pending |
+| INT-04 | — | Pending |
+| INT-05 | — | Pending |
+| UI-01 | — | Pending |
+| UI-02 | — | Pending |
+| UI-03 | — | Pending |
+| UI-04 | — | Pending |
+
+**Coverage:**
+- v1 requirements: 29 total
+- Mapped to phases: 0
+- Unmapped: 29 ⚠️
+
+---
+*Requirements defined: 2026-03-03*
+*Last updated: 2026-03-03 after initial definition*
