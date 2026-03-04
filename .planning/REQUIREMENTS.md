@@ -83,41 +83,41 @@ Deferred to future release. Tracked but not in current roadmap.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| BUILD-01 | — | Pending |
-| BUILD-02 | — | Pending |
-| BUILD-03 | — | Pending |
-| BUILD-04 | — | Pending |
-| BUILD-05 | — | Pending |
-| DSP-01 | — | Pending |
-| DSP-02 | — | Pending |
-| DSP-03 | — | Pending |
-| DSP-04 | — | Pending |
-| DSP-05 | — | Pending |
-| DSP-06 | — | Pending |
-| DSP-07 | — | Pending |
-| DSP-08 | — | Pending |
-| DSP-09 | — | Pending |
-| DSP-10 | — | Pending |
-| DSP-11 | — | Pending |
-| DSP-12 | — | Pending |
-| DSP-13 | — | Pending |
-| DSP-14 | — | Pending |
-| DSP-15 | — | Pending |
-| INT-01 | — | Pending |
-| INT-02 | — | Pending |
-| INT-03 | — | Pending |
-| INT-04 | — | Pending |
-| INT-05 | — | Pending |
-| UI-01 | — | Pending |
-| UI-02 | — | Pending |
-| UI-03 | — | Pending |
-| UI-04 | — | Pending |
+| BUILD-01 | Phase 1 | Pending |
+| BUILD-02 | Phase 1 | Pending |
+| BUILD-03 | Phase 1 | Pending |
+| BUILD-04 | Phase 1 | Pending |
+| BUILD-05 | Phase 1 | Pending |
+| DSP-01 | Phase 2 | Pending |
+| DSP-02 | Phase 2 | Pending |
+| DSP-03 | Phase 3 | Pending |
+| DSP-04 | Phase 3 | Pending |
+| DSP-05 | Phase 3 | Pending |
+| DSP-06 | Phase 3 | Pending |
+| DSP-07 | Phase 3 | Pending |
+| DSP-08 | Phase 3 | Pending |
+| DSP-09 | Phase 3 | Pending |
+| DSP-10 | Phase 2 | Pending |
+| DSP-11 | Phase 2 | Pending |
+| DSP-12 | Phase 2 | Pending |
+| DSP-13 | Phase 2 | Pending |
+| DSP-14 | Phase 3 | Pending |
+| DSP-15 | Phase 4 | Pending |
+| INT-01 | Phase 1 | Pending |
+| INT-02 | Phase 1 | Pending |
+| INT-03 | Phase 4 | Pending |
+| INT-04 | Phase 4 | Pending |
+| INT-05 | Phase 5 | Pending |
+| UI-01 | Phase 5 | Pending |
+| UI-02 | Phase 5 | Pending |
+| UI-03 | Phase 5 | Pending |
+| UI-04 | Phase 5 | Pending |
 
 **Coverage:**
 - v1 requirements: 29 total
-- Mapped to phases: 0
-- Unmapped: 29 ⚠️
+- Mapped to phases: 29
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-03*
-*Last updated: 2026-03-03 after initial definition*
+*Last updated: 2026-03-03 after roadmap creation*
