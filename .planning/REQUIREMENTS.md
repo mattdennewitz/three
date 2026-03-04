@@ -19,12 +19,12 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [x] **DSP-01**: Custom TPT (Cytomic) state-variable filter with simultaneous LP/BP/HP outputs
 - [x] **DSP-02**: Two SVFs cascaded per filter band (LOW, CENTRE, HIGH) for 4-pole response
-- [ ] **DSP-03**: Crossover mode — LOW as 24dB/oct lowpass, HIGH as 24dB/oct highpass, CENTRE as bandpass
+- [x] **DSP-03**: Crossover mode — LOW as 24dB/oct lowpass, HIGH as 24dB/oct highpass, CENTRE as bandpass
 - [ ] **DSP-04**: Formant mode — all three filters operate as 12dB/oct bandpass
 - [ ] **DSP-05**: Click-free crossfade when switching between crossover and formant modes
-- [ ] **DSP-06**: FREQ knob shifts all three cutoff frequencies in parallel with exponential (V/Oct-style) mapping
-- [ ] **DSP-07**: SPAN knob pushes LOW and HIGH cutoffs in opposite directions around FREQ center
-- [ ] **DSP-08**: QUALITY knob clockwise half — resonance from zero up to self-oscillation
+- [x] **DSP-06**: FREQ knob shifts all three cutoff frequencies in parallel with exponential (V/Oct-style) mapping
+- [x] **DSP-07**: SPAN knob pushes LOW and HIGH cutoffs in opposite directions around FREQ center
+- [x] **DSP-08**: QUALITY knob clockwise half — resonance from zero up to self-oscillation
 - [ ] **DSP-09**: QUALITY knob counterclockwise half — complementary/notch filter behavior
 - [x] **DSP-10**: Self-oscillation produces clean sine waves at cutoff frequencies (tanh saturation in feedback path)
 - [x] **DSP-11**: Per-sample exponential parameter smoothing on all knob parameters (~5-10ms time constant)
@@ -90,12 +90,12 @@ Deferred to future release. Tracked but not in current roadmap.
 | BUILD-05 | Phase 1 | Complete |
 | DSP-01 | Phase 2 | Complete |
 | DSP-02 | Phase 2 | Complete |
-| DSP-03 | Phase 3 | Pending |
+| DSP-03 | Phase 3 | Complete |
 | DSP-04 | Phase 3 | Pending |
 | DSP-05 | Phase 3 | Pending |
-| DSP-06 | Phase 3 | Pending |
-| DSP-07 | Phase 3 | Pending |
-| DSP-08 | Phase 3 | Pending |
+| DSP-06 | Phase 3 | Complete |
+| DSP-07 | Phase 3 | Complete |
+| DSP-08 | Phase 3 | Complete |
 | DSP-09 | Phase 3 | Pending |
 | DSP-10 | Phase 2 | Complete |
 | DSP-11 | Phase 2 | Complete |
