@@ -57,7 +57,12 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(Catch2)
 
-add_executable(ThreeSistersTests test/PluginTests.cpp ${PLUGIN_SOURCES})
+set(DSP_TEST_SOURCES
+    test/dsp/SVFTests.cpp
+)
+
+add_executable(ThreeSistersTests test/PluginTests.cpp ${DSP_TEST_SOURCES} ${PLUGIN_SOURCES})
+target_include_directories(ThreeSistersTests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(ThreeSistersTests PRIVATE
     Catch2::Catch2WithMain
     juce::juce_audio_processors
