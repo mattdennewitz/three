@@ -4,9 +4,7 @@
 #include "dsp/SVF.h"
 #include <cmath>
 #include <vector>
-#include <complex>
 #include <algorithm>
-#include <numeric>
 
 namespace {
 
@@ -347,4 +345,51 @@ TEST_CASE("SVF outputs are finite and near zero after silence decay", "[svf][den
     REQUIRE(std::abs(finalOut.lp) < 0.01f);
     REQUIRE(std::abs(finalOut.bp) < 0.01f);
     REQUIRE(std::abs(finalOut.hp) < 0.01f);
+}
+
+TEST_CASE("SVF frequency clamped at lower boundary", "[svf][stability]") {
+    dsp::SVF svf;
+    svf.prepare(44100.0f);
+
+    // Zero and negative frequencies should be clamped to 20Hz floor
+    svf.setFrequency(0.0f);
+    svf.setResonance(5.0f);
+
+    for (int i = 0; i < 1000; ++i) {
+        auto out = svf.process(std::sin(2.0f * static_cast<float>(M_PI) * 440.0f * static_cast<float>(i) / 44100.0f));
+        REQUIRE_FALSE(std::isnan(out.lp));
+        REQUIRE_FALSE(std::isinf(out.lp));
+    }
+
+    svf.reset();
+    svf.setFrequency(-100.0f);
+    for (int i = 0; i < 1000; ++i) {
+        auto out = svf.process(std::sin(2.0f * static_cast<float>(M_PI) * 440.0f * static_cast<float>(i) / 44100.0f));
+        REQUIRE_FALSE(std::isnan(out.lp));
+        REQUIRE_FALSE(std::isinf(out.lp));
+    }
+}
+
+TEST_CASE("SVF resonance clamped at lower boundary", "[svf][stability]") {
+    dsp::SVF svf;
+    svf.prepare(44100.0f);
+    svf.setFrequency(1000.0f);
+
+    // Q=0 and negative Q should be clamped to 0.5 floor
+    svf.setResonance(0.0f);
+    for (int i = 0; i < 1000; ++i) {
+        auto out = svf.process(std::sin(2.0f * static_cast<float>(M_PI) * 440.0f * static_cast<float>(i) / 44100.0f));
+        REQUIRE_FALSE(std::isnan(out.lp));
+        REQUIRE_FALSE(std::isnan(out.bp));
+        REQUIRE_FALSE(std::isnan(out.hp));
+        REQUIRE_FALSE(std::isinf(out.lp));
+    }
+
+    svf.reset();
+    svf.setResonance(-1.0f);
+    for (int i = 0; i < 1000; ++i) {
+        auto out = svf.process(std::sin(2.0f * static_cast<float>(M_PI) * 440.0f * static_cast<float>(i) / 44100.0f));
+        REQUIRE_FALSE(std::isnan(out.lp));
+        REQUIRE_FALSE(std::isinf(out.lp));
+    }
 }

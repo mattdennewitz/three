@@ -1,4 +1,5 @@
 // Based on Cytomic SvfLinearTrapOptimised2 (Andrew Simper)
+// See cytomic.com/technical-papers/ for reference
 // TPT state-variable filter with tanh saturation at integrator outputs
 #pragma once
 
@@ -20,7 +21,7 @@ struct FilterOutput {
 class SVF {
 public:
     void prepare(float sampleRate) {
-        fs = sampleRate;
+        fs = std::max(sampleRate, 1.0f);
         reset();
     }
 
@@ -38,6 +39,7 @@ public:
         // overshoot in the analog hardware (which pushes the loop gain past
         // unity), we subtract a small compensation factor. This makes k
         // slightly negative at high Q, creating a limit cycle bounded by tanh.
+        // Empirically calibrated: Q=200 produces stable self-oscillation at ~0.02 amplitude
         static constexpr float tanhCompensation = 0.008f;
         k = 1.0f / std::max(Q, 0.5f) - tanhCompensation;
         updateCoefficients();

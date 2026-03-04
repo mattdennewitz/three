@@ -1,5 +1,5 @@
-// Cascaded 2x SVF for 4-pole (24dB/oct) filter response
-// Exposes both stage outputs for flexible cascade routing in Phase 3
+// Cascaded 2x SVF -- feeds stage1 LP into stage2 for 4-pole (24dB/oct) lowpass at stage2.lp
+// Exposes both stage outputs for flexible routing (e.g., HP cascade, bandpass taps)
 #pragma once
 
 #include "SVF.h"

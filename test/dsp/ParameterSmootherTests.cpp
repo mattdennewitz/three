@@ -188,3 +188,46 @@ TEST_CASE("First next() after setTarget moves toward target", "[smoother][conver
     REQUIRE(value > 0.0f);
     REQUIRE(value < 1.0f);
 }
+
+TEST_CASE("Smoother handles zero and negative timeMs safely", "[smoother][stability]") {
+    // Zero timeMs should be clamped to 0.1ms minimum, not produce NaN
+    {
+        dsp::ParameterSmoother smoother;
+        smoother.prepare(0.0f, 44100.0f);
+        smoother.setTarget(1.0f);
+        float value = smoother.next();
+        REQUIRE_FALSE(std::isnan(value));
+        REQUIRE_FALSE(std::isinf(value));
+        REQUIRE(value > 0.0f);
+    }
+
+    // Negative timeMs should be clamped, not produce divergent alpha
+    {
+        dsp::ParameterSmoother smoother;
+        smoother.prepare(-5.0f, 44100.0f);
+        smoother.setTarget(1.0f);
+        for (int i = 0; i < 1000; ++i) {
+            float value = smoother.next();
+            REQUIRE_FALSE(std::isnan(value));
+            REQUIRE_FALSE(std::isinf(value));
+        }
+    }
+}
+
+TEST_CASE("Smoother converges downward from high to low", "[smoother][convergence]") {
+    dsp::ParameterSmoother smoother;
+    smoother.prepare(5.0f, 44100.0f);
+    smoother.setTarget(1.0f);
+    smoother.snapToTarget();
+
+    // Now smooth downward to 0
+    smoother.setTarget(0.0f);
+    REQUIRE(smoother.isSmoothing());
+
+    for (int i = 0; i < 5000; ++i)
+        smoother.next();
+
+    REQUIRE_FALSE(smoother.isSmoothing());
+    REQUIRE_THAT(static_cast<double>(smoother.getCurrentValue()),
+                 Catch::Matchers::WithinAbs(0.0, 1e-5));
+}

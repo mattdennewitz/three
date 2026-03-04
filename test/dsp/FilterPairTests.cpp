@@ -5,9 +5,7 @@
 #include "dsp/SVF.h"
 #include <cmath>
 #include <vector>
-#include <complex>
 #include <algorithm>
-#include <numeric>
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -15,7 +13,7 @@
 
 namespace {
 
-// Brute-force DFT for test purposes (copied from SVFTests -- acceptable test duplication)
+// Brute-force O(N^2) DFT for test purposes -- not for audio use
 std::vector<float> magnitudeSpectrum(const std::vector<float>& signal) {
     const size_t N = signal.size();
     std::vector<float> magnitudes(N / 2);
@@ -39,7 +37,7 @@ size_t freqToBin(float freq, size_t fftSize, float sampleRate) {
     return static_cast<size_t>(std::round(freq * static_cast<float>(fftSize) / sampleRate));
 }
 
-// Helper: set FTZ/DAZ for denormal-free DSP testing (mimics ScopedNoDenormals)
+// JUCE-free FTZ/DAZ RAII guard -- replicates ScopedNoDenormals from processBlock
 struct ScopedFtzDaz {
 #if defined(__SSE__) || defined(__SSE2__) || (defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 1))
     unsigned int oldMxcsr;
@@ -61,7 +59,9 @@ struct ScopedFtzDaz {
         asm volatile("msr fpcr, %0" : : "r"(oldFpcr));
     }
 #else
-    ScopedFtzDaz() {}
+    ScopedFtzDaz() {
+        WARN("ScopedFtzDaz is a no-op on this platform -- denormal test may not be meaningful");
+    }
     ~ScopedFtzDaz() {}
 #endif
 };
@@ -305,14 +305,18 @@ TEST_CASE("FilterPair decays cleanly to zero after silence (denormal safe)", "[f
         REQUIRE_FALSE(std::isnan(out.stage2.lp));
         REQUIRE_FALSE(std::isnan(out.stage1.bp));
         REQUIRE_FALSE(std::isnan(out.stage2.bp));
+        REQUIRE_FALSE(std::isnan(out.stage1.hp));
+        REQUIRE_FALSE(std::isnan(out.stage2.hp));
     }
 
     // After 1s silence, outputs should be near zero
     auto finalOut = fp.process(0.0f);
     REQUIRE(std::abs(finalOut.stage1.lp) < 0.01f);
     REQUIRE(std::abs(finalOut.stage1.bp) < 0.01f);
+    REQUIRE(std::abs(finalOut.stage1.hp) < 0.01f);
     REQUIRE(std::abs(finalOut.stage2.lp) < 0.01f);
     REQUIRE(std::abs(finalOut.stage2.bp) < 0.01f);
+    REQUIRE(std::abs(finalOut.stage2.hp) < 0.01f);
 }
 
 // --- Parameter Propagation Test ---
@@ -370,4 +374,45 @@ TEST_CASE("FilterPair propagates frequency and Q to both stages", "[filter-pair]
     // 2kHz is 2 octaves above 500Hz cutoff -- 24dB/oct * 2 = 48dB attenuation
     // vs well within 5kHz passband. High should have WAY more energy.
     REQUIRE(highEnergy2k > lowEnergy2k * 10.0f);
+}
+
+TEST_CASE("FilterPair handles mid-stream frequency sweep without NaN", "[filter-pair][stability]") {
+    dsp::FilterPair fp;
+    fp.prepare(44100.0f);
+    fp.setFrequency(200.0f);
+    fp.setResonance(5.0f);
+
+    // Sweep frequency from 200Hz to 10kHz over 1000 samples while processing
+    for (int i = 0; i < 1000; ++i) {
+        float freq = 200.0f + (10000.0f - 200.0f) * static_cast<float>(i) / 999.0f;
+        fp.setFrequency(freq);
+        float input = std::sin(2.0f * static_cast<float>(M_PI) * 440.0f * static_cast<float>(i) / 44100.0f);
+        auto out = fp.process(input);
+        REQUIRE_FALSE(std::isnan(out.stage2.lp));
+        REQUIRE_FALSE(std::isinf(out.stage2.lp));
+        REQUIRE_FALSE(std::isnan(out.stage1.lp));
+        REQUIRE_FALSE(std::isinf(out.stage1.lp));
+    }
+}
+
+TEST_CASE("FilterPair self-oscillation has negligible DC offset", "[filter-pair][self-oscillation]") {
+    dsp::FilterPair fp;
+    fp.prepare(44100.0f);
+    fp.setFrequency(440.0f);
+    fp.setResonance(100.0f);
+
+    // Kick-start and skip transient
+    fp.process(1.0f);
+    for (int i = 1; i < 22050; ++i)
+        fp.process(0.0f);
+
+    // Measure DC offset in steady state (second half-second)
+    float sum = 0.0f;
+    constexpr int measureSamples = 22050;
+    for (int i = 0; i < measureSamples; ++i) {
+        auto out = fp.process(0.0f);
+        sum += out.stage2.lp;
+    }
+    float dcOffset = sum / static_cast<float>(measureSamples);
+    REQUIRE(std::abs(dcOffset) < 0.05f);
 }
