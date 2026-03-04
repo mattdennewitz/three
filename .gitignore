@@ -1,0 +1,13 @@
+# Build artifacts
+build/
+
+# IDE files
+.vscode/
+.idea/
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
+
+# OS files
+.DS_Store
+Thumbs.db

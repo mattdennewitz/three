@@ -55,8 +55,17 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(Catch2)
 
-add_executable(ThreeSistersTests test/PluginTests.cpp)
-target_link_libraries(ThreeSistersTests PRIVATE Catch2::Catch2WithMain juce::juce_audio_processors)
+add_executable(ThreeSistersTests
+    test/PluginTests.cpp
+    src/PluginProcessor.cpp
+    src/PluginEditor.cpp
+)
+target_link_libraries(ThreeSistersTests PRIVATE
+    Catch2::Catch2WithMain
+    juce::juce_audio_processors
+    juce::juce_audio_utils
+    juce::juce_gui_basics
+)
 target_compile_definitions(ThreeSistersTests PRIVATE
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_WEB_BROWSER=0
@@ -64,6 +73,12 @@ target_compile_definitions(ThreeSistersTests PRIVATE
     DONT_SET_USING_JUCE_NAMESPACE=1
     JUCE_STANDALONE_APPLICATION=0
     JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=0
+    JucePlugin_Name="Three Sisters"
+    JucePlugin_IsSynth=0
+    JucePlugin_WantsMidiInput=0
+    JucePlugin_ProducesMidiOutput=0
+    JucePlugin_IsMidiEffect=0
+    JucePlugin_EditorRequiresKeyboardFocus=0
 )
 
 include(CTest)
