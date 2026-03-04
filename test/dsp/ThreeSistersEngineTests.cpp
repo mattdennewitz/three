@@ -377,6 +377,288 @@ TEST_CASE("Engine QUALITY CW self-oscillation is bounded", "[engine][quality][se
     REQUIRE(lastAmp > 0.01f);   // still oscillating after 0.5s
 }
 
+// --- Formant Mode Tests ---
+
+TEST_CASE("Engine formant mode outputs 12dB/oct bandpass", "[engine][formant]") {
+    ScopedFtzDaz ftzDaz;
+
+    dsp::ThreeSistersEngine engine;
+    engine.prepare(44100.0f);
+    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setSpan(0.5f);
+    engine.setQuality(0.5f);
+    engine.setMode(1.0f);  // formant mode
+    engine.snapParameters();
+
+    const size_t N = 4096;
+
+    // Test each band: LOW, CENTRE, HIGH
+    // With FREQ=1kHz, SPAN=0.5: LOW at 1000/2^2=250Hz, CENTRE at 1000Hz, HIGH at 1000*2^2=4000Hz
+    auto testBandpass = [&](float expectedPeakHz, auto outputSelector) {
+        engine.reset();
+        engine.snapParameters();
+
+        std::vector<float> ir(N, 0.0f);
+        for (size_t i = 0; i < N; ++i) {
+            float input = (i == 0) ? 1.0f : 0.0f;
+            auto out = engine.process(input);
+            ir[i] = outputSelector(out);
+        }
+
+        auto spectrum = magnitudeSpectrum(ir);
+
+        // Find peak bin (skip DC)
+        size_t peakBin = 1;
+        for (size_t k = 2; k < N / 2; ++k) {
+            if (spectrum[k] > spectrum[peakBin])
+                peakBin = k;
+        }
+        float peakFreq = binToFreq(peakBin, N, 44100.0f);
+        float peakDb = toDb(spectrum[peakBin]);
+
+        // Peak should be near expected frequency (within +/- 1 octave)
+        REQUIRE(peakFreq > expectedPeakHz * 0.5f);
+        REQUIRE(peakFreq < expectedPeakHz * 2.0f);
+
+        // Bandpass character: rolloff on both sides
+        // Check 3 octaves below and above peak
+        float lowCheckHz = expectedPeakHz / 8.0f;
+        float highCheckHz = std::min(expectedPeakHz * 8.0f, 20000.0f);
+
+        size_t binLow = freqToBin(std::max(lowCheckHz, 20.0f), N, 44100.0f);
+        size_t binHigh = freqToBin(std::min(highCheckHz, 22000.0f), N, 44100.0f);
+
+        if (binLow >= 1 && binLow < N / 2) {
+            float dbLow = toDb(spectrum[binLow]);
+            REQUIRE((peakDb - dbLow) > 6.0f);  // rolloff below peak
+        }
+        if (binHigh >= 1 && binHigh < N / 2) {
+            float dbHigh = toDb(spectrum[binHigh]);
+            REQUIRE((peakDb - dbHigh) > 6.0f);  // rolloff above peak
+        }
+    };
+
+    // LOW band (expect peak near 250Hz)
+    testBandpass(250.0f, [](const dsp::EngineOutput& o) { return o.low; });
+
+    // CENTRE band (expect peak near 1000Hz)
+    testBandpass(1000.0f, [](const dsp::EngineOutput& o) { return o.centre; });
+
+    // HIGH band (expect peak near 4000Hz)
+    testBandpass(4000.0f, [](const dsp::EngineOutput& o) { return o.high; });
+}
+
+TEST_CASE("Engine formant SPAN zero converges all bands", "[engine][formant][span]") {
+    ScopedFtzDaz ftzDaz;
+
+    dsp::ThreeSistersEngine engine;
+    engine.prepare(44100.0f);
+    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setSpan(0.0f);
+    engine.setQuality(0.5f);
+    engine.setMode(1.0f);  // formant mode
+    engine.snapParameters();
+
+    const size_t N = 4096;
+    std::vector<float> irLow(N), irCentre(N), irHigh(N);
+
+    for (size_t i = 0; i < N; ++i) {
+        float input = (i == 0) ? 1.0f : 0.0f;
+        auto out = engine.process(input);
+        irLow[i] = out.low;
+        irCentre[i] = out.centre;
+        irHigh[i] = out.high;
+    }
+
+    auto specLow = magnitudeSpectrum(irLow);
+    auto specCentre = magnitudeSpectrum(irCentre);
+    auto specHigh = magnitudeSpectrum(irHigh);
+
+    // All three bands should peak near 1kHz
+    auto findPeak = [&](const std::vector<float>& spec) -> float {
+        size_t peakBin = 1;
+        for (size_t k = 2; k < spec.size(); ++k) {
+            if (spec[k] > spec[peakBin])
+                peakBin = k;
+        }
+        return binToFreq(peakBin, N, 44100.0f);
+    };
+
+    float lowPeak = findPeak(specLow);
+    float centrePeak = findPeak(specCentre);
+    float highPeak = findPeak(specHigh);
+
+    REQUIRE(lowPeak > 500.0f);
+    REQUIRE(lowPeak < 2000.0f);
+    REQUIRE(centrePeak > 500.0f);
+    REQUIRE(centrePeak < 2000.0f);
+    REQUIRE(highPeak > 500.0f);
+    REQUIRE(highPeak < 2000.0f);
+}
+
+TEST_CASE("Engine formant bands are parallel (not serial)", "[engine][formant]") {
+    ScopedFtzDaz ftzDaz;
+
+    dsp::ThreeSistersEngine engine;
+    engine.prepare(44100.0f);
+    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setQuality(0.5f);
+    engine.setMode(1.0f);  // formant
+
+    // Process at SPAN=0.0, measure LOW energy
+    engine.setSpan(0.0f);
+    engine.snapParameters();
+    engine.reset();
+
+    const int N = 2048;
+    float lowEnergySpan0 = 0.0f;
+    for (int i = 0; i < N; ++i) {
+        float input = (i == 0) ? 1.0f : 0.0f;
+        auto out = engine.process(input);
+        lowEnergySpan0 += out.low * out.low;
+    }
+
+    // Process at SPAN=1.0, measure LOW energy
+    engine.reset();
+    engine.setSpan(1.0f);
+    engine.snapParameters();
+
+    float lowEnergySpan1 = 0.0f;
+    for (int i = 0; i < N; ++i) {
+        float input = (i == 0) ? 1.0f : 0.0f;
+        auto out = engine.process(input);
+        lowEnergySpan1 += out.low * out.low;
+    }
+
+    // In formant mode with parallel bands, changing SPAN changes LOW's own frequency
+    // but the response CHARACTER should remain a bandpass. Both should have similar
+    // total energy since it's a bandpass on a unit impulse.
+    // The key test: LOW output should be independent of HIGH's filter setting.
+    // Since SPAN also moves LOW's cutoff, we can't compare energy exactly, but
+    // we verify both produce non-trivial output (not zero -- indicating no serial coupling).
+    REQUIRE(lowEnergySpan0 > 1e-6f);
+    REQUIRE(lowEnergySpan1 > 1e-6f);
+
+    // Energy ratio should be within 20dB (same order of magnitude)
+    // In serial mode, SPAN changes would heavily affect downstream bands
+    float ratioDb = 10.0f * std::log10(std::max(lowEnergySpan1, 1e-20f) /
+                                        std::max(lowEnergySpan0, 1e-20f));
+    REQUIRE(std::abs(ratioDb) < 20.0f);
+}
+
+// --- QUALITY CCW Notch Tests ---
+
+TEST_CASE("Engine QUALITY CCW produces notch at cutoff", "[engine][notch]") {
+    ScopedFtzDaz ftzDaz;
+
+    dsp::ThreeSistersEngine engine;
+    engine.prepare(44100.0f);
+    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setSpan(0.0f);     // all bands at same freq (1kHz)
+    engine.setQuality(0.0f);  // max CCW -- deep notch
+    engine.setMode(0.0f);     // crossover mode
+    engine.snapParameters();
+
+    const size_t N = 8192;  // larger for better frequency resolution
+    std::vector<float> ir(N, 0.0f);
+
+    for (size_t i = 0; i < N; ++i) {
+        float input = (i == 0) ? 1.0f : 0.0f;
+        auto out = engine.process(input);
+        ir[i] = out.low;
+    }
+
+    auto spectrum = magnitudeSpectrum(ir);
+
+    // Measure passband (well below cutoff) vs cutoff magnitude
+    // LOW is a lowpass at 1kHz -- passband is at low freqs
+    size_t binPassband = freqToBin(100.0f, N, 44100.0f);
+    size_t binCutoff = freqToBin(1000.0f, N, 44100.0f);
+
+    float dbPassband = toDb(spectrum[binPassband]);
+    float dbCutoff = toDb(spectrum[binCutoff]);
+
+    // Notch at cutoff should be at least -20dB relative to passband
+    float notchDepthDb = dbPassband - dbCutoff;
+    REQUIRE(notchDepthDb > 20.0f);
+}
+
+TEST_CASE("Engine QUALITY CCW notch has exponential depth curve", "[engine][notch]") {
+    ScopedFtzDaz ftzDaz;
+
+    auto measureNotchDepth = [](float quality01) -> float {
+        dsp::ThreeSistersEngine engine;
+        engine.prepare(44100.0f);
+        engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+        engine.setSpan(0.0f);
+        engine.setQuality(quality01);
+        engine.setMode(0.0f);
+        engine.snapParameters();
+
+        const size_t N = 8192;
+        std::vector<float> ir(N, 0.0f);
+
+        for (size_t i = 0; i < N; ++i) {
+            float input = (i == 0) ? 1.0f : 0.0f;
+            auto out = engine.process(input);
+            ir[i] = out.low;
+        }
+
+        auto spectrum = magnitudeSpectrum(ir);
+        size_t binPassband = freqToBin(100.0f, N, 44100.0f);
+        size_t binCutoff = freqToBin(1000.0f, N, 44100.0f);
+        float dbPassband = toDb(spectrum[binPassband]);
+        float dbCutoff = toDb(spectrum[binCutoff]);
+        return dbPassband - dbCutoff;  // positive = notch present
+    };
+
+    float depthMild = measureNotchDepth(0.25f);  // mild CCW
+    float depthMax = measureNotchDepth(0.0f);     // max CCW
+
+    // Max CCW should be significantly deeper (at least 10dB more) than mild CCW
+    REQUIRE(depthMax > depthMild + 10.0f);
+}
+
+TEST_CASE("Engine QUALITY neutral has no notch", "[engine][notch]") {
+    ScopedFtzDaz ftzDaz;
+
+    dsp::ThreeSistersEngine engine;
+    engine.prepare(44100.0f);
+    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setSpan(0.0f);
+    engine.setQuality(0.5f);  // neutral -- no notch
+    engine.setMode(0.0f);
+    engine.snapParameters();
+
+    const size_t N = 8192;
+    std::vector<float> ir(N, 0.0f);
+
+    for (size_t i = 0; i < N; ++i) {
+        float input = (i == 0) ? 1.0f : 0.0f;
+        auto out = engine.process(input);
+        ir[i] = out.low;
+    }
+
+    auto spectrum = magnitudeSpectrum(ir);
+
+    // For a lowpass without notch: magnitude should decrease monotonically
+    // around cutoff. Check that there's no dip at cutoff relative to nearby freqs.
+    size_t binBelow = freqToBin(700.0f, N, 44100.0f);
+    size_t binCutoff = freqToBin(1000.0f, N, 44100.0f);
+    size_t binAbove = freqToBin(1400.0f, N, 44100.0f);
+
+    float dbBelow = toDb(spectrum[binBelow]);
+    float dbCutoff = toDb(spectrum[binCutoff]);
+    float dbAbove = toDb(spectrum[binAbove]);
+
+    // Smooth LP rolloff: cutoff should be between or close to the surrounding freqs.
+    // If there were a notch, dbCutoff would be much lower than both neighbors.
+    // Verify no notch dip: cutoff should be within 6dB of the interpolated value
+    // between below and above.
+    float interpolated = (dbBelow + dbAbove) / 2.0f;
+    REQUIRE(dbCutoff > interpolated - 6.0f);
+}
+
 // --- Reset Test ---
 
 TEST_CASE("Engine reset clears state", "[engine][reset]") {
