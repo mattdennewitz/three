@@ -21,7 +21,8 @@ class ThreeSistersEngine {
 public:
     // V/Oct exponential mapping: 0..1 -> 20Hz..20kHz
     static constexpr float kMinFreq = 20.0f;
-    static constexpr float kNumOctaves = 9.96578f; // log2(20000/20)
+    static constexpr float kNumOctaves = 9.96578f;       // log2(20000/20)
+    static constexpr float kMaxSpanOctaves = 4.0f;       // max SPAN spread per side
 
     static float paramToFreqHz(float param01) {
         return kMinFreq * std::pow(2.0f, param01 * kNumOctaves);
@@ -59,7 +60,7 @@ public:
 
         // 2. Compute per-band frequencies
         float centreHz = paramToFreqHz(freq01);
-        float spanOctaves = span01 * 4.0f; // max 4 octaves spread
+        float spanOctaves = span01 * kMaxSpanOctaves;
         float lowHz = centreHz / std::pow(2.0f, spanOctaves);
         float highHz = centreHz * std::pow(2.0f, spanOctaves);
 
