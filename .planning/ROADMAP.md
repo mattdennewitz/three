@@ -46,11 +46,11 @@ Plans:
   3. Two cascaded SVFs produce a 24dB/oct (4-pole) response with correct slope steepening versus the single-stage 12dB/oct
   4. Parameter changes (frequency, Q) produce smooth transitions with no audible zipper artifacts
   5. Processing a buffer of silence after signal produces no CPU spike (denormal protection works)
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 02-01: TBD
-- [ ] 02-02: TBD
+- [ ] 02-01-PLAN.md -- SVF with tanh saturation + ParameterSmoother (TDD: frequency response, self-oscillation, saturation, smoothing convergence)
+- [ ] 02-02-PLAN.md -- FilterPair cascade + denormal verification (TDD: 24dB/oct slope, cascaded self-oscillation, FTZ/DAZ decay)
 
 ### Phase 3: Three Sisters Engine
 **Goal**: The complete Three Sisters filter topology -- three filter bands with crossover and formant routing, FREQ/SPAN/QUALITY parameter mappings, and click-free mode switching -- all JUCE-free
