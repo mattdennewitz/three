@@ -59,6 +59,7 @@ FetchContent_MakeAvailable(Catch2)
 
 set(DSP_TEST_SOURCES
     test/dsp/SVFTests.cpp
+    test/dsp/ParameterSmootherTests.cpp
 )
 
 add_executable(ThreeSistersTests test/PluginTests.cpp ${DSP_TEST_SOURCES} ${PLUGIN_SOURCES})
