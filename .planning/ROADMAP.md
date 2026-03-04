@@ -12,7 +12,7 @@ This roadmap takes the Three Sisters plugin from zero to a working VST3/AU filte
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Build System and Plugin Shell** - Makefile/CMake/JUCE toolchain producing a silent pass-through plugin that loads in Ableton
+- [x] **Phase 1: Build System and Plugin Shell** - Makefile/CMake/JUCE toolchain producing a silent pass-through plugin that loads in Ableton
 - [ ] **Phase 2: Core DSP -- SVF and Filter Pair** - TPT state-variable filter with self-oscillation, cascaded pair, saturation, and parameter smoothing
 - [ ] **Phase 3: Three Sisters Engine** - Three-band routing with crossover/formant modes, FREQ/SPAN/QUALITY mappings, and mode switching
 - [ ] **Phase 4: JUCE Processor Integration** - AudioProcessor with APVTS parameters, state save/restore, output selector, and multi-sample-rate correctness
@@ -33,8 +33,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 2 plans
 
 Plans:
-- [ ] 01-01-PLAN.md -- Build system + plugin source (JUCE submodule, CMake, Makefile, pass-through AudioProcessor, Catch2 tests)
-- [ ] 01-02-PLAN.md -- Validation + Ableton verification (auval, stereo I/O, zero latency, human verify in DAW)
+- [x] 01-01-PLAN.md -- Build system + plugin source (JUCE submodule, CMake, Makefile, pass-through AudioProcessor, Catch2 tests)
+- [x] 01-02-PLAN.md -- Validation + Ableton verification (auval, stereo I/O, zero latency, human verify in DAW)
 
 ### Phase 2: Core DSP -- SVF and Filter Pair
 **Goal**: A rock-solid TPT state-variable filter that self-oscillates cleanly, with a cascaded pair configuration for 4-pole response -- all JUCE-free and unit-testable
@@ -102,7 +102,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Build System and Plugin Shell | 0/? | Not started | - |
+| 1. Build System and Plugin Shell | 2/2 | Complete | 2026-03-04 |
 | 2. Core DSP -- SVF and Filter Pair | 0/? | Not started | - |
 | 3. Three Sisters Engine | 0/? | Not started | - |
 | 4. JUCE Processor Integration | 0/? | Not started | - |
