@@ -17,7 +17,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Core DSP
 
-- [ ] **DSP-01**: Custom TPT (Cytomic) state-variable filter with simultaneous LP/BP/HP outputs
+- [x] **DSP-01**: Custom TPT (Cytomic) state-variable filter with simultaneous LP/BP/HP outputs
 - [ ] **DSP-02**: Two SVFs cascaded per filter band (LOW, CENTRE, HIGH) for 4-pole response
 - [ ] **DSP-03**: Crossover mode — LOW as 24dB/oct lowpass, HIGH as 24dB/oct highpass, CENTRE as bandpass
 - [ ] **DSP-04**: Formant mode — all three filters operate as 12dB/oct bandpass
@@ -26,10 +26,10 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **DSP-07**: SPAN knob pushes LOW and HIGH cutoffs in opposite directions around FREQ center
 - [ ] **DSP-08**: QUALITY knob clockwise half — resonance from zero up to self-oscillation
 - [ ] **DSP-09**: QUALITY knob counterclockwise half — complementary/notch filter behavior
-- [ ] **DSP-10**: Self-oscillation produces clean sine waves at cutoff frequencies (tanh saturation in feedback path)
-- [ ] **DSP-11**: Per-sample exponential parameter smoothing on all knob parameters (~5-10ms time constant)
+- [x] **DSP-10**: Self-oscillation produces clean sine waves at cutoff frequencies (tanh saturation in feedback path)
+- [x] **DSP-11**: Per-sample exponential parameter smoothing on all knob parameters (~5-10ms time constant)
 - [ ] **DSP-12**: Denormal protection via ScopedNoDenormals in processBlock
-- [ ] **DSP-13**: Soft saturation (tanh) at SVF integrator outputs for analog-style gain staging
+- [x] **DSP-13**: Soft saturation (tanh) at SVF integrator outputs for analog-style gain staging
 - [ ] **DSP-14**: Stable output at all parameter extremes — no NaN, inf, silence, or explosion
 - [ ] **DSP-15**: Consistent sound across sample rates (44.1k, 48k, 88.2k, 96k, 192k)
 
@@ -88,7 +88,7 @@ Deferred to future release. Tracked but not in current roadmap.
 | BUILD-03 | Phase 1 | Complete |
 | BUILD-04 | Phase 1 | Complete |
 | BUILD-05 | Phase 1 | Complete |
-| DSP-01 | Phase 2 | Pending |
+| DSP-01 | Phase 2 | Complete |
 | DSP-02 | Phase 2 | Pending |
 | DSP-03 | Phase 3 | Pending |
 | DSP-04 | Phase 3 | Pending |
@@ -97,10 +97,10 @@ Deferred to future release. Tracked but not in current roadmap.
 | DSP-07 | Phase 3 | Pending |
 | DSP-08 | Phase 3 | Pending |
 | DSP-09 | Phase 3 | Pending |
-| DSP-10 | Phase 2 | Pending |
-| DSP-11 | Phase 2 | Pending |
+| DSP-10 | Phase 2 | Complete |
+| DSP-11 | Phase 2 | Complete |
 | DSP-12 | Phase 2 | Pending |
-| DSP-13 | Phase 2 | Pending |
+| DSP-13 | Phase 2 | Complete |
 | DSP-14 | Phase 3 | Pending |
 | DSP-15 | Phase 4 | Pending |
 | INT-01 | Phase 1 | Complete |
