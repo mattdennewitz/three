@@ -194,7 +194,7 @@ bool ThreeSistersProcessor::hasEditor() const { return true; }
 
 juce::AudioProcessorEditor* ThreeSistersProcessor::createEditor()
 {
-    return new ThreeSistersEditor(*this);
+    return new juce::GenericAudioProcessorEditor(*this);
 }
 
 void ThreeSistersProcessor::getStateInformation(juce::MemoryBlock& destData)
