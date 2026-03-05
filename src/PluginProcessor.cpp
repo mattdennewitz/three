@@ -4,13 +4,19 @@ ThreeSistersProcessor::ThreeSistersProcessor()
     : AudioProcessor(BusesProperties()
         .withInput("Input", juce::AudioChannelSet::stereo(), true)
         .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts(*this, nullptr, "PARAMETERS", createParameterLayout())
+      apvts(*this, nullptr, "PARAMETERS", createParameterLayout()),
+      oversamplers {{
+          { 2, 0, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, false },
+          { 2, 1, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, false },
+          { 2, 2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, false }
+      }}
 {
-    freqParam    = apvts.getRawParameterValue("FREQ");
-    spanParam    = apvts.getRawParameterValue("SPAN");
-    qualityParam = apvts.getRawParameterValue("QUALITY");
-    modeParam    = apvts.getRawParameterValue("MODE");
-    outputParam  = apvts.getRawParameterValue("OUTPUT");
+    freqParam      = apvts.getRawParameterValue("FREQ");
+    spanParam      = apvts.getRawParameterValue("SPAN");
+    qualityParam   = apvts.getRawParameterValue("QUALITY");
+    modeParam      = apvts.getRawParameterValue("MODE");
+    outputParam    = apvts.getRawParameterValue("OUTPUT");
+    oversampleParam = apvts.getRawParameterValue("OVERSAMPLE");
 }
 
 ThreeSistersProcessor::~ThreeSistersProcessor() {}
@@ -50,6 +56,12 @@ ThreeSistersProcessor::createParameterLayout()
         juce::StringArray{"LOW", "CENTRE", "HIGH", "ALL"},
         3));  // default: ALL
 
+    layout.add(std::make_unique<juce::AudioParameterChoice>(
+        juce::ParameterID{"OVERSAMPLE", 1},
+        "Oversampling",
+        juce::StringArray{"Off", "2x", "4x"},
+        0));  // default: Off
+
     return layout;
 }
 
@@ -64,12 +76,21 @@ void ThreeSistersProcessor::setCurrentProgram(int) {}
 const juce::String ThreeSistersProcessor::getProgramName(int) { return {}; }
 void ThreeSistersProcessor::changeProgramName(int, const juce::String&) {}
 
-void ThreeSistersProcessor::prepareToPlay(double sampleRate, int /*samplesPerBlock*/)
+void ThreeSistersProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
-    auto fs = static_cast<float>(sampleRate);
+    // Read current oversampling selection
+    currentOversamplingIndex = static_cast<int>(oversampleParam->load());
+
+    // Initialize all oversamplers (pre-allocate buffers)
+    for (auto& os : oversamplers)
+        os.initProcessing(static_cast<size_t>(samplesPerBlock));
+
+    // Compute effective sample rate: 1x, 2x, or 4x
+    int factor = 1 << currentOversamplingIndex;  // 1, 2, or 4
+    float effectiveRate = static_cast<float>(sampleRate) * static_cast<float>(factor);
 
     for (auto& engine : engines) {
-        engine.prepare(fs);
+        engine.prepare(effectiveRate);
         engine.reset();
     }
 
@@ -87,7 +108,8 @@ void ThreeSistersProcessor::prepareToPlay(double sampleRate, int /*samplesPerBlo
         engine.snapParameters();
     }
 
-    // Prepare output gain smoothers (~5ms crossfade)
+    // Prepare output gain smoothers (~5ms crossfade) at base sample rate
+    auto fs = static_cast<float>(sampleRate);
     for (int ch = 0; ch < 2; ++ch)
         for (int tap = 0; tap < 3; ++tap)
             outputGain[ch][tap].prepare(5.0f, fs);
@@ -103,6 +125,10 @@ void ThreeSistersProcessor::prepareToPlay(double sampleRate, int /*samplesPerBlo
         }
     }
     previousOutput = currentOutput;
+
+    // Report oversampling latency to host
+    setLatencySamples(static_cast<int>(
+        std::round(oversamplers[static_cast<size_t>(currentOversamplingIndex)].getLatencyInSamples())));
 }
 
 void ThreeSistersProcessor::releaseResources() {}
@@ -127,6 +153,14 @@ void ThreeSistersProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         return;
 
     const int numChannels = std::min(buffer.getNumChannels(), 2);
+
+    // Check if oversampling changed
+    int osIndex = static_cast<int>(oversampleParam->load());
+    if (osIndex != currentOversamplingIndex) {
+        currentOversamplingIndex = osIndex;
+        prepareToPlay(getSampleRate(), getBlockSize());
+        return;  // Skip this buffer during reconfiguration
+    }
 
     // Read parameters via cached atomic pointers (lock-free, realtime safe)
     float freq    = freqParam->load();
@@ -154,23 +188,44 @@ void ThreeSistersProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         previousOutput = output;
     }
 
-    // Per-channel, per-sample processing
-    for (int ch = 0; ch < numChannels; ++ch) {
-        auto* channelData = buffer.getWritePointer(ch);
+    if (currentOversamplingIndex == 0) {
+        // No oversampling -- per-channel, per-sample processing (existing path)
+        for (int ch = 0; ch < numChannels; ++ch) {
+            auto* channelData = buffer.getWritePointer(ch);
 
-        for (int i = 0; i < numSamples; ++i) {
-            float input = channelData[i];
+            for (int i = 0; i < numSamples; ++i) {
+                float input = channelData[i];
 
-            dsp::EngineOutput engineOut = engines[ch].process(input);
+                dsp::EngineOutput engineOut = engines[ch].process(input);
 
-            // Weighted output: gains[0]*low + gains[1]*centre + gains[2]*high.
-            // ALL mode sets all three gains to 1.0; crossfade smooths transitions.
-            float out = outputGain[ch][0].next() * engineOut.low
-                      + outputGain[ch][1].next() * engineOut.centre
-                      + outputGain[ch][2].next() * engineOut.high;
+                float out = outputGain[ch][0].next() * engineOut.low
+                          + outputGain[ch][1].next() * engineOut.centre
+                          + outputGain[ch][2].next() * engineOut.high;
 
-            channelData[i] = out;
+                channelData[i] = out;
+            }
         }
+    } else {
+        // Oversampling path
+        juce::dsp::AudioBlock<float> block(buffer);
+        auto osBlock = oversamplers[static_cast<size_t>(currentOversamplingIndex)]
+                           .processSamplesUp(block);
+
+        const int osNumSamples = static_cast<int>(osBlock.getNumSamples());
+        for (int ch = 0; ch < numChannels; ++ch) {
+            auto* channelData = osBlock.getChannelPointer(static_cast<size_t>(ch));
+
+            for (int i = 0; i < osNumSamples; ++i) {
+                dsp::EngineOutput engineOut = engines[ch].process(channelData[i]);
+
+                channelData[i] = outputGain[ch][0].next() * engineOut.low
+                               + outputGain[ch][1].next() * engineOut.centre
+                               + outputGain[ch][2].next() * engineOut.high;
+            }
+        }
+
+        oversamplers[static_cast<size_t>(currentOversamplingIndex)]
+            .processSamplesDown(block);
     }
 
     // Clear any extra output channels

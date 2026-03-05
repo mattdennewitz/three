@@ -1,7 +1,9 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_dsp/juce_dsp.h>
 #include "dsp/ThreeSistersEngine.h"
 #include "dsp/ParameterSmoother.h"
+#include <array>
 
 class ThreeSistersProcessor : public juce::AudioProcessor
 {
@@ -48,6 +50,11 @@ private:
     std::atomic<float>* qualityParam = nullptr;
     std::atomic<float>* modeParam = nullptr;
     std::atomic<float>* outputParam = nullptr;
+    std::atomic<float>* oversampleParam = nullptr;
+
+    // Oversampling: pre-allocated instances for off(1x)/2x/4x
+    std::array<juce::dsp::Oversampling<float>, 3> oversamplers;
+    int currentOversamplingIndex = 0;
 
     // Per-channel output gain smoothers for the three band taps (LOW, CENTRE, HIGH)
     dsp::ParameterSmoother outputGain[2][3];
