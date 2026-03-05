@@ -4,8 +4,16 @@
 ThreeSistersProcessor::ThreeSistersProcessor()
     : AudioProcessor(BusesProperties()
         .withInput("Input", juce::AudioChannelSet::stereo(), true)
-        .withOutput("Output", juce::AudioChannelSet::stereo(), true))
+        .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
+      apvts(*this, nullptr, "PARAMETERS", createParameterLayout())
 {
+}
+
+juce::AudioProcessorValueTreeState::ParameterLayout
+ThreeSistersProcessor::createParameterLayout()
+{
+    // Stub: empty layout for RED phase (tests will fail on parameter lookups)
+    return {};
 }
 
 ThreeSistersProcessor::~ThreeSistersProcessor() {}

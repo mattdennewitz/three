@@ -32,6 +32,10 @@ public:
 
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
 
+    juce::AudioProcessorValueTreeState apvts;
+
 private:
+    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ThreeSistersProcessor)
 };
