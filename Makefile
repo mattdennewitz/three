@@ -1,7 +1,7 @@
 BUILD_TYPE := Debug
 BUILD_DIR := build/$(shell echo $(BUILD_TYPE) | tr A-Z a-z)
-PLUGIN_AU_CODE := Ts3s
-PLUGIN_MFR_CODE := MnAu
+PLUGIN_AU_CODE := No3
+PLUGIN_MFR_CODE := DsE
 
 .PHONY: all release clean validate test install uninstall check-tools
 

@@ -9,9 +9,10 @@ add_subdirectory(lib/JUCE)
 
 juce_add_plugin(Number3
     COMPANY_NAME "Die stille Erde"
-    PLUGIN_MANUFACTURER_CODE MnAu
-    PLUGIN_CODE Ts3s
-    FORMATS VST3 AU Standalone
+    BUNDLE_ID "com.diestilleerde.number3"
+    PLUGIN_MANUFACTURER_CODE DsEr
+    PLUGIN_CODE TDPr
+    FORMATS VST3 AU
     PRODUCT_NAME "Number 3"
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
@@ -29,6 +30,7 @@ set(PLUGIN_SOURCES
 )
 
 target_sources(Number3 PRIVATE ${PLUGIN_SOURCES})
+target_include_directories(Number3 PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
 target_compile_definitions(Number3 PUBLIC
     JUCE_VST3_CAN_REPLACE_VST2=0
@@ -76,8 +78,6 @@ target_link_libraries(Number3Tests PRIVATE
 )
 target_compile_definitions(Number3Tests PRIVATE
     $<TARGET_PROPERTY:Number3,COMPILE_DEFINITIONS>
-    JUCE_STANDALONE_APPLICATION=0
-    JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=0
 )
 
 include(CTest)
