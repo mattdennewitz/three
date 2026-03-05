@@ -201,14 +201,22 @@ void ThreeSistersProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
+    xml->setAttribute("pluginVersion", 1);
     copyXmlToBinary(*xml, destData);
 }
 
 void ThreeSistersProcessor::setStateInformation(const void* data, int sizeInBytes)
 {
     std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, sizeInBytes));
-    if (xml != nullptr && xml->hasTagName(apvts.state.getType()))
-        apvts.replaceState(juce::ValueTree::fromXml(*xml));
+    if (xml == nullptr)
+        return;
+    if (!xml->hasTagName(apvts.state.getType()))
+        return;
+
+    // Read version for future migration logic
+    // int version = xml->getIntAttribute("pluginVersion", 1);
+
+    apvts.replaceState(juce::ValueTree::fromXml(*xml));
 }
 
 // Plugin instantiation
