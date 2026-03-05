@@ -1,5 +1,7 @@
 #pragma once
 #include "PluginProcessor.h"
+#include "ui/ThreeSistersLookAndFeel.h"
+#include "ui/FrequencyResponseDisplay.h"
 
 class ThreeSistersEditor : public juce::AudioProcessorEditor
 {
