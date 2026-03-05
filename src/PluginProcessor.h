@@ -1,5 +1,7 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "dsp/ThreeSistersEngine.h"
+#include "dsp/ParameterSmoother.h"
 
 class ThreeSistersProcessor : public juce::AudioProcessor
 {
@@ -36,6 +38,22 @@ public:
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+
+    // Dual mono engine instances (one per channel)
+    dsp::ThreeSistersEngine engines[2];
+
+    // Cached atomic parameter pointers from APVTS
+    std::atomic<float>* freqParam = nullptr;
+    std::atomic<float>* spanParam = nullptr;
+    std::atomic<float>* qualityParam = nullptr;
+    std::atomic<float>* modeParam = nullptr;
+    std::atomic<float>* outputParam = nullptr;
+
+    // Output gain smoothers: 4 per channel (LOW, CENTRE, HIGH, ALL)
+    dsp::ParameterSmoother outputGain[2][4];
+
+    // Previous output selection for change detection
+    int previousOutput = 3;  // default ALL
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ThreeSistersProcessor)
 };
