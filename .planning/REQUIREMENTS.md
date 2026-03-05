@@ -39,14 +39,14 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **INT-02**: Reports zero samples latency to host
 - [x] **INT-03**: Output selector switches between LOW, CENTRE, HIGH, or ALL (combined) output
 - [x] **INT-04**: Preset save/restore via JUCE getStateInformation/setStateInformation
-- [ ] **INT-05**: Configurable oversampling (off/2x/4x) using minimum-phase IIR polyphase
+- [x] **INT-05**: Configurable oversampling (off/2x/4x) using minimum-phase IIR polyphase
 
 ### User Interface
 
 - [ ] **UI-01**: Minimal, functional UI with knobs for FREQ, SPAN, QUALITY
 - [ ] **UI-02**: Mode toggle control (crossover/formant)
 - [ ] **UI-03**: Output selector control (LOW/CENTRE/HIGH/ALL)
-- [ ] **UI-04**: Oversampling selector control (off/2x/4x)
+- [x] **UI-04**: Oversampling selector control (off/2x/4x)
 
 ## v2 Requirements
 
@@ -107,11 +107,11 @@ Deferred to future release. Tracked but not in current roadmap.
 | INT-02 | Phase 1 | Complete |
 | INT-03 | Phase 4 | Complete |
 | INT-04 | Phase 4 | Complete |
-| INT-05 | Phase 5 | Pending |
+| INT-05 | Phase 5 | Complete |
 | UI-01 | Phase 5 | Pending |
 | UI-02 | Phase 5 | Pending |
 | UI-03 | Phase 5 | Pending |
-| UI-04 | Phase 5 | Pending |
+| UI-04 | Phase 5 | Complete |
 
 **Coverage:**
 - v1 requirements: 29 total

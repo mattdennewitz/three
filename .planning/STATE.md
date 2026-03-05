@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: unknown
-last_updated: "2026-03-05T07:14:41.638Z"
+status: in-progress
+last_updated: "2026-03-05T14:33:49Z"
 progress:
-  total_phases: 4
+  total_phases: 5
   completed_phases: 4
-  total_plans: 8
-  completed_plans: 8
+  total_plans: 10
+  completed_plans: 9
 ---
 
 # Project State
@@ -18,23 +18,23 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-03)
 
 **Core value:** Faithful recreation of the Three Sisters filter topology and sound character
-**Current focus:** Phase 4 complete -- JUCE processor integration with state persistence and sample rate verification
+**Current focus:** Phase 5 in progress -- UI and oversampling, plan 1 (oversampling) complete
 
 ## Current Position
 
-Phase: 4 of 5 (JUCE Processor Integration) -- COMPLETE
-Plan: 2 of 2 in current phase (all plans complete)
-Status: Phase 4 complete, awaiting DAW verification checkpoint, then ready for Phase 5
-Last activity: 2026-03-04 -- Completed 04-02-PLAN.md (state persistence, sample rate verification)
+Phase: 5 of 5 (UI and Oversampling)
+Plan: 1 of 2 in current phase
+Status: Plan 05-01 complete (oversampling), Plan 05-02 (UI editor) remaining
+Last activity: 2026-03-05 -- Completed 05-01-PLAN.md (configurable IIR polyphase oversampling)
 
-Progress: [████████░░] 80%
+Progress: [█████████░] 90%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 8
+- Total plans completed: 9
 - Average duration: 6.1min
-- Total execution time: 0.82 hours
+- Total execution time: 0.92 hours
 
 **By Phase:**
 
@@ -44,10 +44,11 @@ Progress: [████████░░] 80%
 | 02-core-dsp | 2 | 16min | 8min |
 | 03-engine | 2 | 14min | 7min |
 | 04-processor | 2 | 9min | 4.5min |
+| 05-ui-and-oversampling | 1/2 | 6min | 6min |
 
 **Recent Trend:**
-- Last 5 plans: 5min, 10min, 4min, 5min, 4min
-- Trend: stable, accelerating
+- Last 5 plans: 10min, 4min, 5min, 4min, 6min
+- Trend: stable
 
 *Updated after each plan completion*
 
@@ -84,6 +85,9 @@ Recent decisions affecting current work:
 - pluginVersion=1 XML attribute for future state migration (getStateInformation)
 - Separate null/tag guards in setStateInformation for clearer error paths
 - CENTRE bandpass output for DFT-based sample rate consistency tests (cleaner spectral peak)
+- IIR polyphase oversampling via juce::dsp::Oversampling with filterHalfBandPolyphaseIIR (minimum phase, low latency)
+- Output gain smoothers at base sample rate during oversampling (acceptable time constant variation)
+- Skip one buffer on oversampling factor change (prepareToPlay reinitializes safely)
 
 ### Pending Todos
 
@@ -95,6 +99,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-04
-Stopped at: Completed 04-02-PLAN.md (state persistence, sample rate verification) -- awaiting DAW checkpoint
+Last session: 2026-03-05
+Stopped at: Completed 05-01-PLAN.md (configurable IIR polyphase oversampling)
 Resume file: None
