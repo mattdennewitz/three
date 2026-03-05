@@ -37,15 +37,15 @@ Phase 5 has two sets of must-haves, from plans 05-01 (oversampling DSP) and 05-0
 
 | Artifact                              | Expected                                                     | Status     | Details                                                                 |
 | ------------------------------------- | ------------------------------------------------------------ | ---------- | ----------------------------------------------------------------------- |
-| `CMakeLists.txt`                      | juce::juce_dsp linked to both plugin and test targets        | VERIFIED   | Lines 37 and 50: juce::juce_dsp in both ThreeSisters and ThreeSistersTests target_link_libraries |
+| `CMakeLists.txt`                      | juce::juce_dsp linked to both plugin and test targets        | VERIFIED   | Lines 37 and 50: juce::juce_dsp in both Number3 and Number3Tests target_link_libraries |
 | `src/PluginProcessor.h`               | Oversampling array, OVERSAMPLE cached param pointer          | VERIFIED   | Lines 53, 56-57: oversampleParam, std::array<Oversampling<float>,3> oversamplers, currentOversamplingIndex |
 | `src/PluginProcessor.cpp`             | OVERSAMPLE parameter, oversampled processBlock, state persistence | VERIFIED | Lines 61-64 (param), 209-230 (oversampled path), 244-291 (state), 131-132 (latency) |
 | `test/PluginTests.cpp`                | Tests for oversampling behavior                              | VERIFIED   | 8 oversampling test cases found at lines 818-1000+ covering parameter, frequency, state, latency, crash |
-| `src/ui/ThreeSistersLookAndFeel.h`    | Custom LookAndFeel with flat-arc knob rendering and button styling | VERIFIED | drawRotarySlider (line 24), drawButtonBackground (line 80), drawButtonText (line 105), colour constants |
+| `src/ui/Number3LookAndFeel.h`    | Custom LookAndFeel with flat-arc knob rendering and button styling | VERIFIED | drawRotarySlider (line 24), drawButtonBackground (line 80), drawButtonText (line 105), colour constants |
 | `src/ui/FrequencyResponseDisplay.h`   | Component computing and drawing SVF frequency response curves | VERIFIED  | FrequencyResponseDisplay class (line 15), APVTS Listener, parameterChanged+repaint, SVF magnitude helpers |
-| `src/PluginEditor.h`                  | Full custom editor with sliders, buttons, frequency display, APVTS attachments | VERIFIED | ThreeSistersEditor (line 6), SliderAttachments, TextButton arrays, APVTS Listener, FrequencyResponseDisplay member |
+| `src/PluginEditor.h`                  | Full custom editor with sliders, buttons, frequency display, APVTS attachments | VERIFIED | Number3Editor (line 6), SliderAttachments, TextButton arrays, APVTS Listener, FrequencyResponseDisplay member |
 | `src/PluginEditor.cpp`                | Editor implementation with layout, button callbacks, APVTS listener | VERIFIED | resized() at line 166, parameterChanged() at line 108, constructor with full wiring |
-| `src/PluginProcessor.cpp createEditor` | Returns ThreeSistersEditor instead of GenericAudioProcessorEditor | VERIFIED | Line 241: `return new ThreeSistersEditor(*this)` |
+| `src/PluginProcessor.cpp createEditor` | Returns Number3Editor instead of GenericAudioProcessorEditor | VERIFIED | Line 241: `return new Number3Editor(*this)` |
 
 ### Key Link Verification
 
@@ -55,7 +55,7 @@ Phase 5 has two sets of must-haves, from plans 05-01 (oversampling DSP) and 05-0
 | PluginProcessor.cpp prepareToPlay            | engine.prepare(effectiveRate)                 | sampleRate * (1 << osIndex)             | WIRED      | Line 91: effectiveRate computed; line 94: engine.prepare(effectiveRate)                         |
 | PluginEditor.cpp freqSlider                  | apvts FREQ parameter                          | SliderAttachment                        | WIRED      | Lines 23-24: make_unique<SliderAttachment>(apvts, "FREQ", freqSlider)                           |
 | PluginEditor.cpp outputButtons onClick       | apvts OUTPUT parameter                        | setValueNotifyingHost with convertTo0to1 | WIRED     | Lines 65-69: onClick sets OUTPUT via param->setValueNotifyingHost(param->convertTo0to1(i))      |
-| PluginProcessor.cpp createEditor             | ThreeSistersEditor constructor                | return new ThreeSistersEditor           | WIRED      | Line 241: `return new ThreeSistersEditor(*this)`                                                |
+| PluginProcessor.cpp createEditor             | Number3Editor constructor                | return new Number3Editor           | WIRED      | Line 241: `return new Number3Editor(*this)`                                                |
 | FrequencyResponseDisplay.h parameterChanged  | repaint()                                     | MessageManager::callAsync SafePointer   | WIRED      | Lines 56-61: callAsync with SafePointer guard calling safeThis->repaint()                       |
 
 ### Requirements Coverage
@@ -80,7 +80,7 @@ The following items were verified by the developer in a DAW (confirmed in SUMMAR
 
 **1. Plugin opens custom dark GUI in DAW**
 - Test: Build plugin, insert on a track in Ableton Live
-- Expected: 400x350 dark window with "Three Sisters" title (not JUCE generic editor)
+- Expected: 400x350 dark window with "Number 3" title (not JUCE generic editor)
 - Why human: Visual appearance cannot be verified programmatically
 
 **2. Knob controls produce audible filter change**

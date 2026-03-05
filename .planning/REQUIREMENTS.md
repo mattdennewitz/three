@@ -1,7 +1,7 @@
-# Requirements: Three Sisters Plugin
+# Requirements: Number 3 Plugin
 
 **Defined:** 2026-03-03
-**Core Value:** Faithful recreation of the Three Sisters filter topology and sound character
+**Core Value:** Faithful recreation of the Number 3 filter topology and sound character
 
 ## v1 Requirements
 
@@ -74,7 +74,7 @@ Deferred to future release. Tracked but not in current roadmap.
 | Multi-output routing | Ableton doesn't support multi-out effects well; output selector covers the use case |
 | Hardware-skeuomorphic UI | Slow to build, no sonic value, dated quickly |
 | FM/cross-modulation patching | Internal routing complexity with limited plugin benefit |
-| MPE/polyphonic support | Three Sisters is monophonic; filter effect, not a synth |
+| MPE/polyphonic support | Number 3 is monophonic; filter effect, not a synth |
 | MIDI note input for filter freq | FREQ knob + DAW MIDI mapping covers this |
 | Windows/Linux support | macOS only for now; JUCE makes cross-platform easy later |
 | Linear-phase oversampling | Unacceptable latency for real-time filter effect |

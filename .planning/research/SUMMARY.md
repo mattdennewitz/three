@@ -1,15 +1,15 @@
 # Project Research Summary
 
-**Project:** Three Sisters (Eurorack filter emulation plugin)
-**Domain:** C++/JUCE audio plugin — analog filter emulation (Mannequins Three Sisters Eurorack module)
+**Project:** Number 3 (Eurorack filter emulation plugin)
+**Domain:** C++/JUCE audio plugin — analog filter emulation (Mannequins Number 3 Eurorack module)
 **Researched:** 2026-03-03
-**Confidence:** HIGH (stack, architecture, pitfalls are well-documented; Three Sisters-specific topology details are MEDIUM)
+**Confidence:** HIGH (stack, architecture, pitfalls are well-documented; Number 3-specific topology details are MEDIUM)
 
 ## Executive Summary
 
-Three Sisters is a JUCE-based audio plugin emulating the Mannequins Three Sisters Eurorack filter module. Experts build this class of plugin around a proven three-layer architecture: a JUCE-free DSP core (filter math in plain C++), JUCE glue code (AudioProcessor subclass with AudioProcessorValueTreeState for thread-safe parameter management), and a minimal plugin editor for UI. The dominant technical risk is DSP correctness — specifically, the filter topology must use the Zavalishin TPT (topology-preserving transform) or Cytomic SVF formulation. The classic Chamberlin SVF is conditionally unstable at high resonance and will blow up when Three Sisters' self-oscillation feature is used. Every other design decision flows from this constraint.
+Number 3 is a JUCE-based audio plugin emulating the Mannequins Number 3 Eurorack filter module. Experts build this class of plugin around a proven three-layer architecture: a JUCE-free DSP core (filter math in plain C++), JUCE glue code (AudioProcessor subclass with AudioProcessorValueTreeState for thread-safe parameter management), and a minimal plugin editor for UI. The dominant technical risk is DSP correctness — specifically, the filter topology must use the Zavalishin TPT (topology-preserving transform) or Cytomic SVF formulation. The classic Chamberlin SVF is conditionally unstable at high resonance and will blow up when Number 3' self-oscillation feature is used. Every other design decision flows from this constraint.
 
-The recommended approach is scaffold-first, DSP-bottom-up. Set up the CMake/Makefile build system and a silent pass-through plugin that loads in Ableton before writing any DSP. This de-risks the toolchain early and gives a host environment for testing DSP as it's built. Then develop the filter stack bottom-up: single TPT SVF → cascaded SVFPair → ThreeSistersEngine with three-band routing → JUCE Processor integration → UI. The DSP layers have zero JUCE dependencies, making them independently unit-testable with Catch2 before any plugin infrastructure exists.
+The recommended approach is scaffold-first, DSP-bottom-up. Set up the CMake/Makefile build system and a silent pass-through plugin that loads in Ableton before writing any DSP. This de-risks the toolchain early and gives a host environment for testing DSP as it's built. Then develop the filter stack bottom-up: single TPT SVF → cascaded SVFPair → Number3Engine with three-band routing → JUCE Processor integration → UI. The DSP layers have zero JUCE dependencies, making them independently unit-testable with Catch2 before any plugin infrastructure exists.
 
 The key risks are: (1) filter instability if the wrong SVF formulation is used — use TPT/Cytomic from day one, never the Chamberlin form; (2) self-oscillation amplitude blow-up without soft saturation (tanh) in the feedback path; (3) cascaded SVF coupling behavior that may not match the hardware's global feedback topology — this requires hardware A/B testing. The QUALITY knob's dual clockwise/counterclockwise behavior (resonance vs. complementary notch) is the most hardware-specific unknown and will also need empirical validation. Everything else (thread safety, denormals, parameter smoothing, build system) has straightforward solutions with known patterns.
 
@@ -19,7 +19,7 @@ The key risks are: (1) filter instability if the wrong SVF formulation is used �
 
 JUCE 8.0.12 is the definitive framework choice — it provides the plugin format wrappers (VST3, AU), audio processing infrastructure, parameter management (APVTS), and GUI toolkit in a single package. CMake is the official modern build system (Projucer is deprecated); a thin Makefile wrapper provides the `make` / `make clean` workflow. Both CMake (4.1.2) and the Xcode toolchain (Apple Clang 17.0.0, arm64) are already installed on the development machine.
 
-JUCE's bundled `juce_dsp` module provides `StateVariableTPTFilter` as a reference point, but it cannot be used directly for Three Sisters — it only outputs one filter type at a time, whereas Three Sisters requires simultaneous LP/BP/HP access from each filter stage for mode switching. A custom TPT SVF is required. JUCE as a git submodule (pinned to 8.0.12) is preferred over FetchContent or system-installed JUCE for reproducible builds.
+JUCE's bundled `juce_dsp` module provides `StateVariableTPTFilter` as a reference point, but it cannot be used directly for Number 3 — it only outputs one filter type at a time, whereas Number 3 requires simultaneous LP/BP/HP access from each filter stage for mode switching. A custom TPT SVF is required. JUCE as a git submodule (pinned to 8.0.12) is preferred over FetchContent or system-installed JUCE for reproducible builds.
 
 **Core technologies:**
 - **JUCE 8.0.12**: Audio plugin framework — industry standard, handles all VST3/AU format complexity
@@ -35,7 +35,7 @@ The full feature list and complexity analysis lives in `.planning/research/FEATU
 
 **Must have (table stakes):**
 - Accurate ZDF/TPT filter topology — the plugin's entire reason for existence
-- Self-oscillation at high resonance — core Three Sisters behavior
+- Self-oscillation at high resonance — core Number 3 behavior
 - Sample-accurate parameter smoothing — zipper noise is an instant credibility killer
 - Correct frequency range with exponential FREQ mapping (sub-bass to 20kHz+)
 - Click-free mode switching between crossover and formant modes
@@ -46,7 +46,7 @@ The full feature list and complexity analysis lives in `.planning/research/FEATU
 
 **Should have (differentiators):**
 - QUALITY knob dual behavior (clockwise = resonance/self-osc, counterclockwise = complementary/notch)
-- SPAN behavior accuracy — the exact LOW/HIGH divergence from CENTRE is Three Sisters' musical signature
+- SPAN behavior accuracy — the exact LOW/HIGH divergence from CENTRE is Number 3' musical signature
 - Oversampling (configurable 1x/2x/4x) — major quality improvement for self-oscillating filters
 - Output selector (LOW/CENTRE/HIGH/ALL) with visual feedback
 - Frequency readout in Hz while adjusting FREQ/SPAN knobs
@@ -63,14 +63,14 @@ The full feature list and complexity analysis lives in `.planning/research/FEATU
 
 ### Architecture Approach
 
-The architecture has three clearly separated layers, each with its own dependency boundary. The ThreeSistersProcessor (JUCE subclass) handles host lifecycle, parameter declaration, and state persistence. It owns an AudioProcessorValueTreeState (APVTS) as the single source of truth for all parameters — this provides thread-safe access, undo/redo, and state serialization for free. The processor reads smoothed parameter values via `juce::SmoothedValue` and passes them per-sample to the ThreeSistersEngine. The Engine and all DSP classes below it are completely JUCE-free — pure C++ math — making them independently unit-testable and portable.
+The architecture has three clearly separated layers, each with its own dependency boundary. The Number3Processor (JUCE subclass) handles host lifecycle, parameter declaration, and state persistence. It owns an AudioProcessorValueTreeState (APVTS) as the single source of truth for all parameters — this provides thread-safe access, undo/redo, and state serialization for free. The processor reads smoothed parameter values via `juce::SmoothedValue` and passes them per-sample to the Number3Engine. The Engine and all DSP classes below it are completely JUCE-free — pure C++ math — making them independently unit-testable and portable.
 
 **Major components:**
 1. **StateVariableFilter** — Single 2-pole TPT SVF returning simultaneous LP/BP/HP outputs from one computation; contains all filter state and the tanh saturation in the feedback path
 2. **SVFPair** — Two cascaded StateVariableFilters for one frequency band; configurable between 24dB/oct (crossover) and 12dB/oct (formant) modes
-3. **ThreeSistersEngine** — Owns three SVFPairs (LOW/CENTRE/HIGH), implements routing topology and output mixing, has zero JUCE dependencies
-4. **ThreeSistersProcessor** — JUCE glue: APVTS parameters, SmoothedValue interpolation, processBlock delegation to Engine, state save/load
-5. **ThreeSistersEditor** — Minimal UI with knob APVTS attachments; frequency readout and output selector
+3. **Number3Engine** — Owns three SVFPairs (LOW/CENTRE/HIGH), implements routing topology and output mixing, has zero JUCE dependencies
+4. **Number3Processor** — JUCE glue: APVTS parameters, SmoothedValue interpolation, processBlock delegation to Engine, state save/load
+5. **Number3Editor** — Minimal UI with knob APVTS attachments; frequency readout and output selector
 
 ### Critical Pitfalls
 
@@ -104,26 +104,26 @@ Both FEATURES.md and ARCHITECTURE.md independently converge on the same build se
 **Avoids:** Pitfall 1 (instability), Pitfall 3 (denormals), Pitfall 5 (sample rate), Pitfall 10 (saturation)
 **Research flag:** No research-phase needed for TPT SVF math (Zavalishin reference is definitive). Hardware A/B testing needed for saturation tuning — this is empirical, not research.
 
-### Phase 3: ThreeSistersEngine — Three-Band Routing
-**Rationale:** With SVFPair working, wire up the three-band routing topology. This phase resolves the most Three Sisters-specific uncertainty: whether the cascade topology uses global or local feedback, and whether the SPAN frequency divergence matches the hardware character. Requires A/B listening tests with the hardware module.
-**Delivers:** ThreeSistersEngine with crossover mode (LP/BP/HP 24dB/oct), formant mode (three 12dB/oct BP filters), FREQ/SPAN exponential parameter mappings, QUALITY dual-behavior mapping (clockwise resonance / counterclockwise notch), output selector (LOW/CENTRE/HIGH/ALL). Stereo processing via independent per-channel filter state.
-**Implements:** ThreeSistersEngine, ParameterMappings
+### Phase 3: Number3Engine — Three-Band Routing
+**Rationale:** With SVFPair working, wire up the three-band routing topology. This phase resolves the most Number 3-specific uncertainty: whether the cascade topology uses global or local feedback, and whether the SPAN frequency divergence matches the hardware character. Requires A/B listening tests with the hardware module.
+**Delivers:** Number3Engine with crossover mode (LP/BP/HP 24dB/oct), formant mode (three 12dB/oct BP filters), FREQ/SPAN exponential parameter mappings, QUALITY dual-behavior mapping (clockwise resonance / counterclockwise notch), output selector (LOW/CENTRE/HIGH/ALL). Stereo processing via independent per-channel filter state.
+**Implements:** Number3Engine, ParameterMappings
 **Addresses:** SPAN behavior accuracy, QUALITY dual behavior, filter pinging response, mode switching
 **Avoids:** Pitfall 8 (cascade coupling), Pitfall 13 (FREQ/SPAN out-of-range cutoff), Pitfall 15 (QUALITY mapping)
-**Research flag:** QUALITY counterclockwise behavior needs hardware A/B testing, not research. Cascade feedback topology is the main uncertainty — consider a brief research-phase on Three Sisters circuit topology.
+**Research flag:** QUALITY counterclockwise behavior needs hardware A/B testing, not research. Cascade feedback topology is the main uncertainty — consider a brief research-phase on Number 3 circuit topology.
 
 ### Phase 4: JUCE Integration — Processor and Parameters
 **Rationale:** With a fully tested Engine, wire it into the JUCE plugin infrastructure. This phase is mostly boilerplate JUCE patterns that are well-documented, but the parameter smoothing design must be correct from the start — retrofitting thread safety is extremely difficult.
-**Delivers:** ThreeSistersProcessor with APVTS (freq, span, quality, mode, output parameters), SmoothedValue per-sample interpolation for continuous parameters, processBlock delegating to Engine, state save/restore via getStateInformation/setStateInformation.
-**Implements:** ThreeSistersProcessor, APVTS parameter layout
+**Delivers:** Number3Processor with APVTS (freq, span, quality, mode, output parameters), SmoothedValue per-sample interpolation for continuous parameters, processBlock delegating to Engine, state save/restore via getStateInformation/setStateInformation.
+**Implements:** Number3Processor, APVTS parameter layout
 **Uses:** JUCE 8 AudioProcessor, AudioProcessorValueTreeState, SmoothedValue
 **Avoids:** Pitfall 2 (audio thread blocking), Pitfall 6 (zipper noise), Pitfall 9 (state save corruption)
 **Research flag:** Standard JUCE patterns — skip research-phase
 
 ### Phase 5: UI and Polish
 **Rationale:** UI is last because the plugin must be fully functional (and testable via host automation) before any UI is added. JUCE's APVTS attachments make knob binding trivial. This phase focuses on the information-display features that distinguish the plugin from the hardware.
-**Delivers:** ThreeSistersEditor with FREQ/SPAN/QUALITY knobs, mode toggle, output selector, Hz readout on FREQ/SPAN knobs, note-name display during self-oscillation, resizable window. Configurable oversampling (1x/2x/4x).
-**Implements:** ThreeSistersEditor, oversampling (minimum-phase polyphase IIR)
+**Delivers:** Number3Editor with FREQ/SPAN/QUALITY knobs, mode toggle, output selector, Hz readout on FREQ/SPAN knobs, note-name display during self-oscillation, resizable window. Configurable oversampling (1x/2x/4x).
+**Implements:** Number3Editor, oversampling (minimum-phase polyphase IIR)
 **Addresses:** Frequency readout, tuning reference, resizable UI, oversampling quality/CPU tradeoff
 **Research flag:** Oversampling implementation may benefit from a brief research-phase — polyphase IIR design specifics.
 
@@ -143,7 +143,7 @@ Both FEATURES.md and ARCHITECTURE.md independently converge on the same build se
 ### Research Flags
 
 Phases needing deeper research during planning:
-- **Phase 3 (Engine routing):** The specific cascade feedback topology of Three Sisters hardware is not publicly documented in detail. A brief research-phase on Mannequins Three Sisters circuit topology and any available schematics or reverse-engineering documentation would reduce uncertainty on the cascade coupling question.
+- **Phase 3 (Engine routing):** The specific cascade feedback topology of Number 3 hardware is not publicly documented in detail. A brief research-phase on Mannequins Number 3 circuit topology and any available schematics or reverse-engineering documentation would reduce uncertainty on the cascade coupling question.
 - **Phase 5 (Oversampling):** Minimum-phase polyphase IIR oversampling design has implementation complexity. A research-phase on JUCE's built-in oversampling utilities (juce::dsp::Oversampling) and their suitability would clarify whether custom polyphase design is needed.
 
 Phases with standard patterns (skip research-phase):
@@ -157,15 +157,15 @@ Phases with standard patterns (skip research-phase):
 | Area | Confidence | Notes |
 |------|------------|-------|
 | Stack | HIGH | JUCE version verified via GitHub, CMake version verified on machine, Xcode toolchain verified on machine. All critical versions confirmed. |
-| Features | HIGH (table stakes) / MEDIUM (Three Sisters-specific) | Table stakes and anti-features are universal filter plugin conventions. SPAN divergence behavior and QUALITY counterclockwise behavior are based on training-data knowledge of the module, not current documentation — needs hardware A/B validation. |
-| Architecture | HIGH | JUCE AudioProcessor/APVTS/SmoothedValue architecture is a stable, well-documented pattern. TPT SVF formulation is well-established. The only uncertainty is Three Sisters-specific cascade topology. |
-| Pitfalls | HIGH | Core pitfalls (instability, denormals, thread safety, sample rate, saturation) are universally documented. Cascade coupling specifics are MEDIUM — the general principle is clear, the Three Sisters-specific application needs empirical validation. |
+| Features | HIGH (table stakes) / MEDIUM (Number 3-specific) | Table stakes and anti-features are universal filter plugin conventions. SPAN divergence behavior and QUALITY counterclockwise behavior are based on training-data knowledge of the module, not current documentation — needs hardware A/B validation. |
+| Architecture | HIGH | JUCE AudioProcessor/APVTS/SmoothedValue architecture is a stable, well-documented pattern. TPT SVF formulation is well-established. The only uncertainty is Number 3-specific cascade topology. |
+| Pitfalls | HIGH | Core pitfalls (instability, denormals, thread safety, sample rate, saturation) are universally documented. Cascade coupling specifics are MEDIUM — the general principle is clear, the Number 3-specific application needs empirical validation. |
 
 **Overall confidence:** HIGH for the build approach and foundation decisions. The one genuine uncertainty — whether the cascade feedback topology matches the hardware — cannot be resolved without hardware A/B testing. This is an empirical question, not a research gap.
 
 ### Gaps to Address
 
-- **Three Sisters cascade topology:** Does the resonance feedback in hardware wrap globally (output of stage 2 → input of stage 1) or locally (each SVF independently resonant)? The architecture recommends global feedback based on general principles, but this needs hardware measurement. Address in Phase 3 via systematic A/B testing at various Q values.
+- **Number 3 cascade topology:** Does the resonance feedback in hardware wrap globally (output of stage 2 → input of stage 1) or locally (each SVF independently resonant)? The architecture recommends global feedback based on general principles, but this needs hardware measurement. Address in Phase 3 via systematic A/B testing at various Q values.
 - **QUALITY counterclockwise behavior:** The "complementary/notch" counterclockwise behavior of the QUALITY knob is not extensively documented. FEATURES.md rates this MEDIUM confidence. Address in Phase 3 — record the hardware response at various counterclockwise positions and reverse-engineer the transfer function.
 - **Vactrol response:** The hardware's vactrol-based CV response adds a nonlinear slow-attack/fast-release envelope to modulation. This is flagged as LOW confidence and deferred to v2. Not needed for v1 which doesn't expose modulation.
 - **JUCE 8 StateVariableTPTFilter multi-output:** ARCHITECTURE.md notes that JUCE 8 may have added simultaneous multi-output support to dsp::StateVariableTPTFilter. If true, this could simplify Phase 2. Verify against JUCE 8 source before writing the custom SVF — might save implementation time.
@@ -184,12 +184,12 @@ Phases with standard patterns (skip research-phase):
 
 ### Secondary (MEDIUM confidence)
 - Training data knowledge of JUCE AudioProcessor/APVTS architecture (stable since JUCE 5, unlikely to have changed)
-- Training data knowledge of Three Sisters hardware behavior (FREQ/SPAN/QUALITY/mode topology)
+- Training data knowledge of Number 3 hardware behavior (FREQ/SPAN/QUALITY/mode topology)
 - Will Pirkle, "Designing Audio Effect Plugins in C++" — practical JUCE plugin patterns
 - JUCE Forum conventions for thread safety, denormals, AU validation
 
 ### Tertiary (LOW confidence — needs validation)
-- Three Sisters cascade feedback topology — no detailed public circuit documentation found
+- Number 3 cascade feedback topology — no detailed public circuit documentation found
 - QUALITY counterclockwise behavior specifics — limited public documentation
 - Vactrol response characteristics — would require hardware measurement
 

@@ -1,6 +1,6 @@
 # Domain Pitfalls
 
-**Domain:** JUCE audio plugin -- analog filter emulation (Three Sisters Eurorack module)
+**Domain:** JUCE audio plugin -- analog filter emulation (Number 3 Eurorack module)
 **Researched:** 2026-03-03
 **Sources:** Training data (web search unavailable). Confidence generally MEDIUM-HIGH -- JUCE plugin development, SVF DSP, and macOS codesigning are mature, well-documented domains unlikely to have changed substantially since training cutoff.
 
@@ -153,7 +153,7 @@ Mistakes that cause significant debugging time or audible artifacts but don't re
 - **Per-sample parameter smoothing:** Use `juce::SmoothedValue<float>` to interpolate parameters over time. Typical smoothing time: 10-50ms.
 - **Per-sample coefficient update:** Recalculate filter coefficients for every sample, using the smoothed parameter value. This is more expensive but essential for resonant filters where coefficient discontinuities are very audible.
 - Alternatively, process the block in sub-blocks of 1-8 samples with interpolated coefficients. This is a middle ground between per-block and per-sample.
-- For the Three Sisters specifically: FREQ and QUALITY need per-sample smoothing. SPAN can likely use per-block with small blocks (8-16 samples) since it's a less sensitive parameter.
+- For the Number 3 specifically: FREQ and QUALITY need per-sample smoothing. SPAN can likely use per-block with small blocks (8-16 samples) since it's a less sensitive parameter.
 
 **Detection:** Move a knob quickly while audio is playing. Audible clicking/buzzing = zipper noise. Zoom into the waveform at parameter change points -- discontinuities will be visible.
 
@@ -174,11 +174,11 @@ Mistakes that cause significant debugging time or audible artifacts but don't re
 **Prevention:**
 - **Use JUCE's CMake API correctly:**
   ```cmake
-  juce_add_plugin(ThreeSisters
+  juce_add_plugin(Number3
       PLUGIN_MANUFACTURER_CODE Whms
       PLUGIN_CODE 3Sis
       FORMATS AU VST3
-      PRODUCT_NAME "Three Sisters"
+      PRODUCT_NAME "Number 3"
       IS_SYNTH FALSE
       NEEDS_MIDI_INPUT FALSE
       NEEDS_MIDI_OUTPUT FALSE
@@ -190,12 +190,12 @@ Mistakes that cause significant debugging time or audible artifacts but don't re
   ```makefile
   build:
       cmake -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release
-      cmake --build build --target ThreeSisters_AU ThreeSisters_VST3
+      cmake --build build --target Number3_AU Number3_VST3
   ```
 - **JUCE as a subdirectory:** Add JUCE as a git submodule and use `add_subdirectory(JUCE)` in CMakeLists.txt. Do not try to install JUCE system-wide.
 - **Plugin codes:** `PLUGIN_MANUFACTURER_CODE` must be exactly 4 characters. `PLUGIN_CODE` must be exactly 4 characters. Both must be unique. These are critical for AU identification.
 
-**Detection:** `auval -a | grep ThreeSisters` returns nothing. Plugin directory (`~/Library/Audio/Plug-Ins/`) doesn't contain the built plugin. CMake configure step warns about missing formats.
+**Detection:** `auval -a | grep Number3` returns nothing. Plugin directory (`~/Library/Audio/Plug-Ins/`) doesn't contain the built plugin. CMake configure step warns about missing formats.
 
 **Phase:** Build system setup phase (first phase).
 
@@ -207,12 +207,12 @@ Mistakes that cause significant debugging time or audible artifacts but don't re
 
 **What goes wrong:** When cascading two SVFs to get 24dB/oct (4-pole) response, the filters interact incorrectly. The second SVF's resonance character is wrong, or the combined response doesn't match the expected 4-pole shape. Self-oscillation behavior of cascaded filters differs dramatically from a single SVF.
 
-**Why it happens:** Cascading two independent 2-pole SVFs does NOT produce the same response as a single 4-pole filter. The resonance (Q) of each stage must be set differently to achieve a Butterworth, Chebyshev, or other target response. Additionally, the Three Sisters hardware likely uses a specific inter-stage coupling that affects the feedback path and resonance character.
+**Why it happens:** Cascading two independent 2-pole SVFs does NOT produce the same response as a single 4-pole filter. The resonance (Q) of each stage must be set differently to achieve a Butterworth, Chebyshev, or other target response. Additionally, the Number 3 hardware likely uses a specific inter-stage coupling that affects the feedback path and resonance character.
 
 **Consequences:** The filter doesn't sound like the hardware. Self-oscillation behavior is wrong -- either too aggressive (oscillates at low Q settings) or too tame (doesn't oscillate even at max Q). The spectral shape of crossover mode is wrong.
 
 **Prevention:**
-- **Study the Three Sisters circuit:** The hardware uses specific inter-stage feedback topology. The resonance feedback likely wraps around the entire cascade, not around each individual SVF.
+- **Study the Number 3 circuit:** The hardware uses specific inter-stage feedback topology. The resonance feedback likely wraps around the entire cascade, not around each individual SVF.
 - **Global vs. local feedback:** For cascaded SVFs with self-oscillation, the resonance feedback should typically go from the output of the second SVF back to the input of the first SVF (global feedback). Two independently resonant SVFs will behave very differently.
 - **A/B test against hardware:** Since the user has the hardware module, record frequency sweeps and impulse responses at various Q settings and compare.
 - **Start with a single SVF:** Get one filter stage sounding right first, then add the cascade.
@@ -221,7 +221,7 @@ Mistakes that cause significant debugging time or audible artifacts but don't re
 
 **Phase:** DSP implementation phase, but this requires iterative refinement guided by A/B testing with hardware.
 
-**Confidence:** MEDIUM -- the specific cascade topology of Three Sisters is not publicly documented in detail. The general principle of cascaded SVF coupling is well-understood.
+**Confidence:** MEDIUM -- the specific cascade topology of Number 3 is not publicly documented in detail. The general principle of cascaded SVF coupling is well-understood.
 
 ---
 
@@ -251,7 +251,7 @@ Mistakes that cause significant debugging time or audible artifacts but don't re
 
 **Why it happens:** Real analog circuits have inherent saturation from op-amp rails, transistor curves, and power supply limits. This nonlinearity naturally limits self-oscillation amplitude and shapes the waveform. A digital SVF has no such limits -- the feedback loop is perfectly linear and will grow without bound, or if clamped with a hard clipper, produces a harsh square wave.
 
-**Consequences:** Self-oscillation either blows up (see Pitfall 1) or sounds nothing like the hardware. The Three Sisters is known for smooth, pure sine-wave self-oscillation -- getting this wrong ruins the core character.
+**Consequences:** Self-oscillation either blows up (see Pitfall 1) or sounds nothing like the hardware. The Number 3 is known for smooth, pure sine-wave self-oscillation -- getting this wrong ruins the core character.
 
 **Prevention:**
 - **Add soft saturation in the feedback path.** A `tanh()` function is the standard choice -- it smoothly limits amplitude while preserving the sine-like waveform character. Specifically:
@@ -268,7 +268,7 @@ Mistakes that cause significant debugging time or audible artifacts but don't re
       return x * (27.0f + x2) / (27.0f + 9.0f * x2);
   }
   ```
-- **Calibrate oscillation amplitude:** Hardware Three Sisters self-oscillation produces a specific voltage level. Match this in the digital domain (normalize to a specific peak amplitude, e.g., 0.7 to 0.9 of full scale).
+- **Calibrate oscillation amplitude:** Hardware Number 3 self-oscillation produces a specific voltage level. Match this in the digital domain (normalize to a specific peak amplitude, e.g., 0.7 to 0.9 of full scale).
 
 **Detection:** Self-oscillation waveform analysis -- should be close to a sine. FFT showing excessive harmonics indicates too-harsh saturation. Oscillation amplitude growing over time indicates insufficient saturation.
 
@@ -346,16 +346,16 @@ Mistakes that cause frustration or subtle issues but are fixable without major c
 
 ### Pitfall 15: Incorrect QUALITY Knob Mapping (Clockwise vs. Counterclockwise)
 
-**What goes wrong:** The Three Sisters QUALITY knob has dual behavior: clockwise = resonance up to self-oscillation, counterclockwise = complementary/notch behavior. Implementing this as a simple linear 0-1 range misses the dual-behavior mapping entirely.
+**What goes wrong:** The Number 3 QUALITY knob has dual behavior: clockwise = resonance up to self-oscillation, counterclockwise = complementary/notch behavior. Implementing this as a simple linear 0-1 range misses the dual-behavior mapping entirely.
 
 **Prevention:**
 - Map the QUALITY parameter as a bipolar control: center = no resonance, right = increasing Q, left = complementary/notch.
-- The "complementary" behavior likely involves phase-related manipulation or filter mixing -- it's not just negative Q. Research the specific Three Sisters circuit behavior for counterclockwise QUALITY.
+- The "complementary" behavior likely involves phase-related manipulation or filter mixing -- it's not just negative Q. Research the specific Number 3 circuit behavior for counterclockwise QUALITY.
 - Consider using two separate internal parameters (resonance amount, notch amount) driven by a single knob position.
 
 **Phase:** DSP parameter design and tuning phase.
 
-**Confidence:** MEDIUM -- the exact counterclockwise behavior of Three Sisters QUALITY is not extensively documented online. Hardware A/B testing will be essential.
+**Confidence:** MEDIUM -- the exact counterclockwise behavior of Number 3 QUALITY is not extensively documented online. Hardware A/B testing will be essential.
 
 ---
 
@@ -381,4 +381,4 @@ Mistakes that cause frustration or subtle issues but are fixable without major c
 - JUCE Forum discussions on thread safety, denormals, AU validation (forum.juce.com)
 - Will Pirkle, "Designing Audio Effect Plugins in C++" (2019) -- practical JUCE plugin development patterns
 
-**Note:** Web search was unavailable during this research session. All findings are from training data. Core topics (SVF stability, JUCE thread safety, denormals, macOS codesigning) are mature and stable domains, so confidence remains MEDIUM-HIGH despite inability to verify against current sources. The one area with genuine uncertainty is the specific internal topology of the Three Sisters hardware -- this will require hardware A/B testing regardless of available documentation.
+**Note:** Web search was unavailable during this research session. All findings are from training data. Core topics (SVF stability, JUCE thread safety, denormals, macOS codesigning) are mature and stable domains, so confidence remains MEDIUM-HIGH despite inability to verify against current sources. The one area with genuine uncertainty is the specific internal topology of the Number 3 hardware -- this will require hardware A/B testing regardless of available documentation.

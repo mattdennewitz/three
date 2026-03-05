@@ -21,7 +21,7 @@ Working build toolchain that produces a silent pass-through VST3/AU plugin loada
 - Debug build for `make` (fast compile), Release build for `make release` / `make install`
 
 ### Plugin Identity
-- Display name: "Three Sisters" (in Ableton's plugin list)
+- Display name: "Number 3" (in Ableton's plugin list)
 - Plugin type: Audio Effect (appears in Audio Effects, not Instruments)
 - Manufacturer name: Claude's discretion — pick something reasonable
 - AU 4-char ID and VST3 GUID: Claude generates appropriate unique IDs

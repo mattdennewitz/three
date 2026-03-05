@@ -6,7 +6,7 @@
 <domain>
 ## Phase Boundary
 
-Wire the Three Sisters engine into a fully functional JUCE AudioProcessor with thread-safe parameters (APVTS), output selection (LOW/CENTRE/HIGH/ALL), state persistence (save/restore with Ableton projects), and consistent sound across sample rates (44.1k through 192k). No UI work — Phase 5 handles the editor.
+Wire the Number 3 engine into a fully functional JUCE AudioProcessor with thread-safe parameters (APVTS), output selection (LOW/CENTRE/HIGH/ALL), state persistence (save/restore with Ableton projects), and consistent sound across sample rates (44.1k through 192k). No UI work — Phase 5 handles the editor.
 
 </domain>
 
@@ -17,10 +17,10 @@ Wire the Three Sisters engine into a fully functional JUCE AudioProcessor with t
 - Short crossfade (~5ms) when switching between LOW/CENTRE/HIGH/ALL outputs to prevent clicks
 - Default output on load: ALL (user hears full filter character immediately)
 - Output selector is automatable — exposed as a discrete APVTS parameter for DAW automation lanes
-- ALL output is simple sum (low + centre + high) — authentic to hardware Three Sisters behavior, no normalization
+- ALL output is simple sum (low + centre + high) — authentic to hardware Number 3 behavior, no normalization
 
 ### Stereo Topology
-- Dual mono processing — two independent ThreeSistersEngine instances, one per channel
+- Dual mono processing — two independent Number3Engine instances, one per channel
 - Parameters are linked — same FREQ/SPAN/QUALITY/MODE/OUTPUT values drive both engines
 - Reset all filter state on prepareToPlay (clean start, no artifacts from stale state at wrong sample rate)
 - Snap parameters to targets on prepareToPlay (no audible ramp from zero on first buffer)
@@ -30,7 +30,7 @@ Wire the Three Sisters engine into a fully functional JUCE AudioProcessor with t
 - FREQ default: mid-range (~1kHz) — immediately audible on most material
 - SPAN default: moderate spread (~25%) — three-band separation audible out of the box
 - QUALITY default: neutral center (no resonance, no notch) — safe starting point
-- MODE default: crossover — the classic Three Sisters topology
+- MODE default: crossover — the classic Number 3 topology
 
 ### State Persistence
 - Use JUCE AudioProcessorValueTreeState (APVTS) for automatic parameter management and serialization
@@ -50,7 +50,7 @@ Wire the Three Sisters engine into a fully functional JUCE AudioProcessor with t
 ## Existing Code Insights
 
 ### Reusable Assets
-- `ThreeSistersEngine` (src/dsp/ThreeSistersEngine.h): Complete engine with `prepare(sampleRate)`, `setFreq/setSpan/setQuality/setMode(float)`, `process(float) -> EngineOutput`, `reset()`, `snapParameters()`. All parameters normalized 0-1 (QUALITY is bipolar 0-1, center at 0.5).
+- `Number3Engine` (src/dsp/Number3Engine.h): Complete engine with `prepare(sampleRate)`, `setFreq/setSpan/setQuality/setMode(float)`, `process(float) -> EngineOutput`, `reset()`, `snapParameters()`. All parameters normalized 0-1 (QUALITY is bipolar 0-1, center at 0.5).
 - `ParameterSmoother` (src/dsp/ParameterSmoother.h): One-pole exponential smoother already used by engine internally. No need for additional smoothing in processor.
 - `EngineOutput` struct: `{float low, centre, high, all}` — maps directly to output selector values.
 
@@ -61,17 +61,17 @@ Wire the Three Sisters engine into a fully functional JUCE AudioProcessor with t
 - `ScopedNoDenormals` already used in current processBlock — maintain this pattern
 
 ### Integration Points
-- `PluginProcessor.h/cpp`: Currently a pass-through shell. Needs: APVTS member, two ThreeSistersEngine instances, parameter listeners, getStateInformation/setStateInformation implementation
+- `PluginProcessor.h/cpp`: Currently a pass-through shell. Needs: APVTS member, two Number3Engine instances, parameter listeners, getStateInformation/setStateInformation implementation
 - `prepareToPlay()`: Currently empty — needs engine.prepare(sampleRate), engine.snapParameters(), engine.reset()
 - `processBlock()`: Currently pass-through — needs per-sample processing loop reading APVTS params
-- `createEditor()`: Currently returns ThreeSistersEditor — Phase 5 will update this, leave as-is
+- `createEditor()`: Currently returns Number3Editor — Phase 5 will update this, leave as-is
 
 </code_context>
 
 <specifics>
 ## Specific Ideas
 
-- Hardware Three Sisters has separate output jacks for LOW, CENTRE, HIGH, and ALL — the output selector emulates choosing which jack to listen to
+- Hardware Number 3 has separate output jacks for LOW, CENTRE, HIGH, and ALL — the output selector emulates choosing which jack to listen to
 - ALL is a literal sum in hardware, not a normalized mix — preserve this behavior
 - The plugin should sound "correct" on first load — sensible defaults that showcase the filter's character without being extreme
 

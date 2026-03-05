@@ -1,21 +1,21 @@
 ---
-phase: 03-three-sisters-engine
+phase: 03-number-3-engine
 plan: 02
 subsystem: dsp
-tags: [three-sisters, engine, formant, crossfade, notch, svf-identity, mode-switching, stability]
+tags: [number-3, engine, formant, crossfade, notch, svf-identity, mode-switching, stability]
 
 # Dependency graph
 requires:
-  - phase: 03-three-sisters-engine
+  - phase: 03-number-3-engine
     plan: 01
-    provides: ThreeSistersEngine with crossover serial chain, FREQ/SPAN/QUALITY mapping, 6 raw SVFs
+    provides: Number3Engine with crossover serial chain, FREQ/SPAN/QUALITY mapping, 6 raw SVFs
 provides:
   - Formant mode with three parallel independent 12dB/oct bandpass filters
   - Click-free mode crossfade via ParameterSmoother (15ms, dual-path during transition)
   - QUALITY CCW notch behavior via SVF identity (notch = LP + HP)
   - setMode() API for crossover/formant switching
   - Brute-force verified stability across 90 parameter combinations
-  - Complete ThreeSistersEngine with both modes, all macro parameters, and full stability
+  - Complete Number3Engine with both modes, all macro parameters, and full stability
 affects: [04-juce-processor-integration]
 
 # Tech tracking
@@ -26,8 +26,8 @@ tech-stack:
 key-files:
   created: []
   modified:
-    - src/dsp/ThreeSistersEngine.h
-    - test/dsp/ThreeSistersEngineTests.cpp
+    - src/dsp/Number3Engine.h
+    - test/dsp/Number3EngineTests.cpp
 
 key-decisions:
   - "SVF identity for notch (notch = LP + HP) -- zero additional DSP primitives, mathematically exact for Cytomic SVF"
@@ -81,8 +81,8 @@ Each task was committed atomically (TDD: test then feat):
    - No GREEN commit needed -- Task 1 implementation already passed all Task 2 tests
 
 ## Files Created/Modified
-- `src/dsp/ThreeSistersEngine.h` - Added formant mode (processFormant), mode crossfade (modeSmoother), QUALITY CCW notch (applyNotch), extracted processCrossover
-- `test/dsp/ThreeSistersEngineTests.cpp` - 11 new test cases: 3 formant, 3 notch, 2 crossfade, 2 stability, 1 denormal
+- `src/dsp/Number3Engine.h` - Added formant mode (processFormant), mode crossfade (modeSmoother), QUALITY CCW notch (applyNotch), extracted processCrossover
+- `test/dsp/Number3EngineTests.cpp` - 11 new test cases: 3 formant, 3 notch, 2 crossfade, 2 stability, 1 denormal
 
 ## Decisions Made
 - **SVF identity for notch:** Using `notch = LP + HP` from the existing SVF outputs requires zero new DSP primitives. This is mathematically equivalent to `m0=1, m1=-k, m2=0` in the Cytomic SVF, verified across multiple sources.
@@ -101,9 +101,9 @@ None -- all tests passed on first implementation attempt. The Task 1 implementat
 None -- no external service configuration required.
 
 ## Next Phase Readiness
-- ThreeSistersEngine is complete with both modes, all three macro parameters, and full stability verification
+- Number3Engine is complete with both modes, all three macro parameters, and full stability verification
 - Phase 3 requirements fully satisfied: DSP-03 (crossover, from 03-01), DSP-04 (formant), DSP-05 (crossfade), DSP-06 (FREQ V/Oct, from 03-01), DSP-07 (SPAN, from 03-01), DSP-08 (QUALITY CW, from 03-01), DSP-09 (QUALITY CCW notch), DSP-14 (stability)
-- Phase 4 (JUCE Processor Integration) can now wrap ThreeSistersEngine with JUCE parameters
+- Phase 4 (JUCE Processor Integration) can now wrap Number3Engine with JUCE parameters
 - The engine's public API (setFreq, setSpan, setQuality, setMode, process, prepare, reset) is the integration surface for Phase 4
 
 ## Self-Check: PASSED
@@ -111,5 +111,5 @@ None -- no external service configuration required.
 All files exist. All commits verified.
 
 ---
-*Phase: 03-three-sisters-engine*
+*Phase: 03-number-3-engine*
 *Completed: 2026-03-04*

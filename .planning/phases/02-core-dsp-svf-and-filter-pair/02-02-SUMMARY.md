@@ -12,7 +12,7 @@ provides:
   - Cascaded 2x SVF (FilterPair) for 4-pole 24dB/oct response
   - FilterPairOutput exposing both stage outputs for Phase 3 routing
   - Denormal safety verification at FilterPair level with FTZ/DAZ
-affects: [03-three-sisters-engine, 04-juce-processor-integration]
+affects: [03-number-3-engine, 04-juce-processor-integration]
 
 # Tech tracking
 tech-stack:
@@ -27,7 +27,7 @@ key-files:
     - CMakeLists.txt
 
 key-decisions:
-  - "Default LP cascade (stage1.lp -> stage2) for 4-pole LP; HP/BP cascade deferred to Phase 3 ThreeSistersEngine"
+  - "Default LP cascade (stage1.lp -> stage2) for 4-pole LP; HP/BP cascade deferred to Phase 3 Number3Engine"
   - "HP slope test verifies stage1 accessibility (12dB/oct single SVF) rather than 24dB/oct HP cascade, since FilterPair cascades LP by default"
   - "ScopedFtzDaz test fixture mimics ScopedNoDenormals for denormal verification in unit tests"
 
@@ -77,7 +77,7 @@ Each task was committed atomically (TDD: test then feat):
 - `CMakeLists.txt` - Added FilterPairTests.cpp to DSP_TEST_SOURCES
 
 ## Decisions Made
-- **Default LP cascade only:** FilterPair feeds stage1.lp into stage2, giving 4-pole LP at stage2.lp. HP and BP cascade routing is deferred to Phase 3's ThreeSistersEngine, which will access stage outputs directly for different modes. This keeps FilterPair simple and focused.
+- **Default LP cascade only:** FilterPair feeds stage1.lp into stage2, giving 4-pole LP at stage2.lp. HP and BP cascade routing is deferred to Phase 3's Number3Engine, which will access stage outputs directly for different modes. This keeps FilterPair simple and focused.
 - **HP slope test approach:** Rather than testing 24dB/oct HP (which requires HP-specific cascade routing not in FilterPair), the HP test verifies that stage1 HP output is accessible and shows the expected 12dB/oct single-SVF slope. This confirms Phase 3 can achieve 4-pole HP by accessing stage outputs.
 - **ScopedFtzDaz test fixture:** Created an ARM64/x86 compatible fixture that sets FTZ (Flush-to-Zero) and DAZ (Denormals-Are-Zero) bits for DSP unit tests, mimicking what ScopedNoDenormals does in processBlock. This allows denormal verification without going through the JUCE processBlock path.
 
@@ -105,7 +105,7 @@ None beyond the auto-fixed deviation above.
 None - no external service configuration required.
 
 ## Next Phase Readiness
-- FilterPair is ready for Phase 3 (ThreeSistersEngine)
+- FilterPair is ready for Phase 3 (Number3Engine)
 - Both stage outputs are exposed for flexible cascade routing (LP, HP, BP modes)
 - Phase 3 will implement mode-aware processing by selecting different stage tapping points
 - All DSP primitives complete: SVF, ParameterSmoother, FilterPair

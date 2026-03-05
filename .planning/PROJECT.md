@@ -1,12 +1,12 @@
-# Three Sisters Plugin
+# Number 3 Plugin
 
 ## What This Is
 
-A JUCE audio plugin that recreates the Whimsical Raps / Mannequins Three Sisters Eurorack module as a VST3/AU plugin for use in Ableton Live on macOS. Three Sisters is a triple filter module with crossover and formant modes, self-oscillation, and filter pinging — this plugin brings that sound into the DAW.
+A JUCE audio plugin that recreates the Whimsical Raps / Mannequins Number 3 Eurorack module as a VST3/AU plugin for use in Ableton Live on macOS. Number 3 is a triple filter module with crossover and formant modes, self-oscillation, and filter pinging — this plugin brings that sound into the DAW.
 
 ## Core Value
 
-Faithful recreation of the Three Sisters filter topology and sound character, so the plugin can be used alongside or in place of the hardware module in production.
+Faithful recreation of the Number 3 filter topology and sound character, so the plugin can be used alongside or in place of the hardware module in production.
 
 ## Requirements
 
@@ -43,11 +43,11 @@ Faithful recreation of the Three Sisters filter topology and sound character, so
 
 ## Context
 
-- User owns the Three Sisters hardware and wants DAW integration for production in Ableton Live
+- User owns the Number 3 hardware and wants DAW integration for production in Ableton Live
 - Can A/B test the plugin against real hardware for accuracy
 - macOS development environment (Darwin 25.2.0)
 - JUCE is the framework — open-source C++ framework for audio plugin development
-- Three Sisters uses cascaded state-variable filters (SVFs), each second-order/two-pole
+- Number 3 uses cascaded state-variable filters (SVFs), each second-order/two-pole
 - The QUALITY knob has dual behavior: clockwise = resonance/self-osc, counterclockwise = complementary/notch
 - SPAN creates spectral gating in crossover mode when narrowing CENTRE's passband
 

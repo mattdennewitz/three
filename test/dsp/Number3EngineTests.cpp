@@ -1,7 +1,7 @@
-// ThreeSistersEngine unit tests -- crossover mode, parameter mapping, self-oscillation, reset
+// Number3Engine unit tests -- crossover mode, parameter mapping, self-oscillation, reset
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
-#include "dsp/ThreeSistersEngine.h"
+#include "dsp/Number3Engine.h"
 #include <cmath>
 #include <vector>
 #include <algorithm>
@@ -76,9 +76,9 @@ struct ScopedFtzDaz {
 TEST_CASE("Engine crossover LOW has 24dB/oct LP slope", "[engine][crossover]") {
     ScopedFtzDaz ftzDaz;
 
-    dsp::ThreeSistersEngine engine;
+    dsp::Number3Engine engine;
     engine.prepare(44100.0f);
-    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setFreq(dsp::Number3Engine::freqHzToParam(1000.0f));
     engine.setSpan(0.5f);     // moderate spread
     engine.setQuality(0.5f);  // neutral (Butterworth)
     engine.snapParameters();
@@ -113,11 +113,11 @@ TEST_CASE("Engine crossover HIGH has HP character with steep transition", "[engi
     // FREQ=1kHz, SPAN=0.75 -> HIGH cutoff at 8kHz.
     // The tanh SVF's HP cascade has a ~35dB stopband floor (tanh nonlinearity limits
     // stopband rejection vs. a linear filter), but provides steep transition-band rolloff.
-    // This matches the hardware Three Sisters behavior where the serial chain topology
+    // This matches the hardware Number 3 behavior where the serial chain topology
     // and analog nonlinearities produce a similar finite-rejection HP character.
-    dsp::ThreeSistersEngine engine;
+    dsp::Number3Engine engine;
     engine.prepare(44100.0f);
-    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setFreq(dsp::Number3Engine::freqHzToParam(1000.0f));
     engine.setSpan(0.75f);     // HIGH cutoff at 8kHz
     engine.setQuality(0.5f);
     engine.snapParameters();
@@ -160,9 +160,9 @@ TEST_CASE("Engine crossover CENTRE has bandpass character", "[engine][crossover]
 
     // Use wider SPAN to separate the bands, giving CENTRE clear bandpass character.
     // FREQ=1kHz, SPAN=0.75 -> LOW at 125Hz, HIGH at 8kHz, CENTRE at 1kHz.
-    dsp::ThreeSistersEngine engine;
+    dsp::Number3Engine engine;
     engine.prepare(44100.0f);
-    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setFreq(dsp::Number3Engine::freqHzToParam(1000.0f));
     engine.setSpan(0.75f);
     engine.setQuality(0.5f);
     engine.snapParameters();
@@ -213,24 +213,24 @@ TEST_CASE("Engine crossover CENTRE has bandpass character", "[engine][crossover]
 
 TEST_CASE("Engine FREQ V/Oct maps 0..1 to 20Hz..20kHz", "[engine][freq]") {
     // param=0 -> ~20Hz
-    float freq0 = dsp::ThreeSistersEngine::paramToFreqHz(0.0f);
+    float freq0 = dsp::Number3Engine::paramToFreqHz(0.0f);
     REQUIRE(freq0 > 19.0f);
     REQUIRE(freq0 < 21.0f);
 
     // param=1 -> ~20kHz
-    float freq1 = dsp::ThreeSistersEngine::paramToFreqHz(1.0f);
+    float freq1 = dsp::Number3Engine::paramToFreqHz(1.0f);
     REQUIRE(freq1 > 19000.0f);
     REQUIRE(freq1 < 21000.0f);
 
     // param=0.5 -> geometric midpoint ~632Hz
-    float freqMid = dsp::ThreeSistersEngine::paramToFreqHz(0.5f);
+    float freqMid = dsp::Number3Engine::paramToFreqHz(0.5f);
     float expectedMid = std::sqrt(20.0f * 20000.0f); // geometric mean ~632Hz
     REQUIRE(freqMid > expectedMid * 0.95f);
     REQUIRE(freqMid < expectedMid * 1.05f);
 
     // Round-trip: freqHzToParam should be inverse of paramToFreqHz
-    float param1k = dsp::ThreeSistersEngine::freqHzToParam(1000.0f);
-    float freq1k = dsp::ThreeSistersEngine::paramToFreqHz(param1k);
+    float param1k = dsp::Number3Engine::freqHzToParam(1000.0f);
+    float freq1k = dsp::Number3Engine::paramToFreqHz(param1k);
     REQUIRE_THAT(static_cast<double>(freq1k), Catch::Matchers::WithinRel(1000.0, 0.01));
 }
 
@@ -239,9 +239,9 @@ TEST_CASE("Engine FREQ V/Oct maps 0..1 to 20Hz..20kHz", "[engine][freq]") {
 TEST_CASE("Engine SPAN zero converges all bands", "[engine][span]") {
     ScopedFtzDaz ftzDaz;
 
-    dsp::ThreeSistersEngine engine;
+    dsp::Number3Engine engine;
     engine.prepare(44100.0f);
-    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setFreq(dsp::Number3Engine::freqHzToParam(1000.0f));
     engine.setSpan(0.0f);     // zero span -- all converge
     engine.setQuality(0.5f);  // neutral
     engine.snapParameters();
@@ -295,9 +295,9 @@ TEST_CASE("Engine SPAN zero converges all bands", "[engine][span]") {
 TEST_CASE("Engine SPAN spreads LOW and HIGH apart", "[engine][span]") {
     ScopedFtzDaz ftzDaz;
 
-    dsp::ThreeSistersEngine engine;
+    dsp::Number3Engine engine;
     engine.prepare(44100.0f);
-    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setFreq(dsp::Number3Engine::freqHzToParam(1000.0f));
     engine.setSpan(1.0f);     // max spread
     engine.setQuality(0.5f);
     engine.snapParameters();
@@ -341,9 +341,9 @@ TEST_CASE("Engine SPAN spreads LOW and HIGH apart", "[engine][span]") {
 TEST_CASE("Engine QUALITY CW self-oscillation is bounded", "[engine][quality][self-oscillation]") {
     ScopedFtzDaz ftzDaz;
 
-    dsp::ThreeSistersEngine engine;
+    dsp::Number3Engine engine;
     engine.prepare(44100.0f);
-    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(440.0f));
+    engine.setFreq(dsp::Number3Engine::freqHzToParam(440.0f));
     engine.setSpan(0.0f);     // all bands at same freq
     engine.setQuality(1.0f);  // max CW -- self-oscillation
     engine.snapParameters();
@@ -382,9 +382,9 @@ TEST_CASE("Engine QUALITY CW self-oscillation is bounded", "[engine][quality][se
 TEST_CASE("Engine formant mode outputs 12dB/oct bandpass", "[engine][formant]") {
     ScopedFtzDaz ftzDaz;
 
-    dsp::ThreeSistersEngine engine;
+    dsp::Number3Engine engine;
     engine.prepare(44100.0f);
-    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setFreq(dsp::Number3Engine::freqHzToParam(1000.0f));
     engine.setSpan(0.5f);
     engine.setQuality(0.5f);
     engine.setMode(1.0f);  // formant mode
@@ -451,9 +451,9 @@ TEST_CASE("Engine formant mode outputs 12dB/oct bandpass", "[engine][formant]") 
 TEST_CASE("Engine formant SPAN zero converges all bands", "[engine][formant][span]") {
     ScopedFtzDaz ftzDaz;
 
-    dsp::ThreeSistersEngine engine;
+    dsp::Number3Engine engine;
     engine.prepare(44100.0f);
-    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setFreq(dsp::Number3Engine::freqHzToParam(1000.0f));
     engine.setSpan(0.0f);
     engine.setQuality(0.5f);
     engine.setMode(1.0f);  // formant mode
@@ -499,9 +499,9 @@ TEST_CASE("Engine formant SPAN zero converges all bands", "[engine][formant][spa
 TEST_CASE("Engine formant bands are parallel (not serial)", "[engine][formant]") {
     ScopedFtzDaz ftzDaz;
 
-    dsp::ThreeSistersEngine engine;
+    dsp::Number3Engine engine;
     engine.prepare(44100.0f);
-    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setFreq(dsp::Number3Engine::freqHzToParam(1000.0f));
     engine.setQuality(0.5f);
     engine.setMode(1.0f);  // formant
 
@@ -551,9 +551,9 @@ TEST_CASE("Engine formant bands are parallel (not serial)", "[engine][formant]")
 TEST_CASE("Engine QUALITY CCW produces notch at cutoff", "[engine][notch]") {
     ScopedFtzDaz ftzDaz;
 
-    dsp::ThreeSistersEngine engine;
+    dsp::Number3Engine engine;
     engine.prepare(44100.0f);
-    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setFreq(dsp::Number3Engine::freqHzToParam(1000.0f));
     engine.setSpan(0.0f);     // all bands at same freq (1kHz)
     engine.setQuality(0.0f);  // max CCW -- deep notch
     engine.setMode(0.0f);     // crossover mode
@@ -587,9 +587,9 @@ TEST_CASE("Engine QUALITY CCW notch has exponential depth curve", "[engine][notc
     ScopedFtzDaz ftzDaz;
 
     auto measureNotchDepth = [](float quality01) -> float {
-        dsp::ThreeSistersEngine engine;
+        dsp::Number3Engine engine;
         engine.prepare(44100.0f);
-        engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+        engine.setFreq(dsp::Number3Engine::freqHzToParam(1000.0f));
         engine.setSpan(0.0f);
         engine.setQuality(quality01);
         engine.setMode(0.0f);
@@ -622,9 +622,9 @@ TEST_CASE("Engine QUALITY CCW notch has exponential depth curve", "[engine][notc
 TEST_CASE("Engine QUALITY neutral has no notch", "[engine][notch]") {
     ScopedFtzDaz ftzDaz;
 
-    dsp::ThreeSistersEngine engine;
+    dsp::Number3Engine engine;
     engine.prepare(44100.0f);
-    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setFreq(dsp::Number3Engine::freqHzToParam(1000.0f));
     engine.setSpan(0.0f);
     engine.setQuality(0.5f);  // neutral -- no notch
     engine.setMode(0.0f);
@@ -664,9 +664,9 @@ TEST_CASE("Engine QUALITY neutral has no notch", "[engine][notch]") {
 TEST_CASE("Engine mode crossfade is click-free", "[engine][crossfade]") {
     ScopedFtzDaz ftzDaz;
 
-    dsp::ThreeSistersEngine engine;
+    dsp::Number3Engine engine;
     engine.prepare(44100.0f);
-    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setFreq(dsp::Number3Engine::freqHzToParam(1000.0f));
     engine.setSpan(0.5f);
     engine.setQuality(0.5f);
     engine.setMode(0.0f);  // start in crossover
@@ -709,9 +709,9 @@ TEST_CASE("Engine mode crossfade settles to single path", "[engine][crossfade]")
     ScopedFtzDaz ftzDaz;
 
     // Engine A: switch from crossover to formant and let settle
-    dsp::ThreeSistersEngine engineA;
+    dsp::Number3Engine engineA;
     engineA.prepare(44100.0f);
-    engineA.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engineA.setFreq(dsp::Number3Engine::freqHzToParam(1000.0f));
     engineA.setSpan(0.5f);
     engineA.setQuality(0.5f);
     engineA.setMode(0.0f);
@@ -731,9 +731,9 @@ TEST_CASE("Engine mode crossfade settles to single path", "[engine][crossfade]")
     }
 
     // Engine B: pure formant mode from the start
-    dsp::ThreeSistersEngine engineB;
+    dsp::Number3Engine engineB;
     engineB.prepare(44100.0f);
-    engineB.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engineB.setFreq(dsp::Number3Engine::freqHzToParam(1000.0f));
     engineB.setSpan(0.5f);
     engineB.setQuality(0.5f);
     engineB.setMode(1.0f);
@@ -777,7 +777,7 @@ TEST_CASE("Engine stable at all parameter extremes", "[engine][stability]") {
         for (float span : spanValues) {
             for (float quality : qualityValues) {
                 for (float mode : modeValues) {
-                    dsp::ThreeSistersEngine engine;
+                    dsp::Number3Engine engine;
                     engine.prepare(44100.0f);
                     engine.setFreq(freq);
                     engine.setSpan(span);
@@ -822,7 +822,7 @@ TEST_CASE("Engine stable at all parameter extremes", "[engine][stability]") {
 TEST_CASE("Engine stable during rapid frequency sweep", "[engine][stability]") {
     ScopedFtzDaz ftzDaz;
 
-    dsp::ThreeSistersEngine engine;
+    dsp::Number3Engine engine;
     engine.prepare(44100.0f);
     engine.setSpan(0.5f);
     engine.setQuality(0.75f);
@@ -853,9 +853,9 @@ TEST_CASE("Engine stable during rapid frequency sweep", "[engine][stability]") {
 TEST_CASE("Engine denormal safe after silence", "[engine][denormals]") {
     ScopedFtzDaz ftzDaz;
 
-    dsp::ThreeSistersEngine engine;
+    dsp::Number3Engine engine;
     engine.prepare(44100.0f);
-    engine.setFreq(dsp::ThreeSistersEngine::freqHzToParam(1000.0f));
+    engine.setFreq(dsp::Number3Engine::freqHzToParam(1000.0f));
     engine.setSpan(0.5f);
     engine.setQuality(0.5f);
     engine.setMode(0.0f);
@@ -899,7 +899,7 @@ TEST_CASE("Engine denormal safe after silence", "[engine][denormals]") {
 // --- Reset Test ---
 
 TEST_CASE("Engine reset clears state", "[engine][reset]") {
-    dsp::ThreeSistersEngine engine;
+    dsp::Number3Engine engine;
     engine.prepare(44100.0f);
     engine.setFreq(0.5f);
     engine.setSpan(0.5f);

@@ -42,29 +42,29 @@ size_t freqToBin(float freq, size_t fftSize, float sampleRate) {
 // --- Existing core tests (kept from Phase 1) ---
 
 TEST_CASE("Processor instantiates", "[processor]") {
-    ThreeSistersProcessor processor;
-    REQUIRE(processor.getName() == "Three Sisters");
+    Number3Processor processor;
+    REQUIRE(processor.getName() == "Number 3");
 }
 
 TEST_CASE("Processor defaults to stereo I/O", "[processor]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     REQUIRE(processor.getTotalNumInputChannels() == 2);
     REQUIRE(processor.getTotalNumOutputChannels() == 2);
 }
 
 TEST_CASE("Processor reports zero latency when oversampling off", "[processor]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     processor.prepareToPlay(44100.0, 512);
     REQUIRE(processor.getLatencySamples() == 0);
 }
 
 TEST_CASE("Processor reports zero tail", "[processor]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     REQUIRE(processor.getTailLengthSeconds() == 0.0);
 }
 
 TEST_CASE("Bus layout support", "[processor]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
 
     SECTION("accepts stereo in / stereo out") {
         juce::AudioProcessor::BusesLayout layout;
@@ -89,7 +89,7 @@ TEST_CASE("Bus layout support", "[processor]") {
 // --- APVTS Parameter Tests ---
 
 TEST_CASE("APVTS parameters exist with correct defaults", "[processor][apvts]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
 
     SECTION("FREQ parameter: default 0.5") {
         auto* param = processor.apvts.getRawParameterValue("FREQ");
@@ -128,7 +128,7 @@ TEST_CASE("APVTS parameters exist with correct defaults", "[processor][apvts]") 
 // --- processBlock Tests ---
 
 TEST_CASE("processBlock filters audio (not pass-through)", "[processor][dsp]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     processor.prepareToPlay(44100.0, 512);
 
     juce::AudioBuffer<float> buffer(2, 512);
@@ -165,7 +165,7 @@ TEST_CASE("processBlock filters audio (not pass-through)", "[processor][dsp]") {
 // --- Output Selector Tests ---
 
 TEST_CASE("Output selector LOW attenuates highs", "[processor][output]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     processor.prepareToPlay(44100.0, 4096);
 
     // Set FREQ to ~200Hz (param ~0.33), OUTPUT to LOW (0)
@@ -212,7 +212,7 @@ TEST_CASE("Output selector LOW attenuates highs", "[processor][output]") {
 }
 
 TEST_CASE("Output selector HIGH attenuates lows", "[processor][output]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     processor.prepareToPlay(44100.0, 4096);
 
     // Set FREQ high (~5kHz, param ~0.75), OUTPUT to HIGH (2)
@@ -258,7 +258,7 @@ TEST_CASE("Output selector HIGH attenuates lows", "[processor][output]") {
 }
 
 TEST_CASE("Output selector CENTRE attenuates lows and highs", "[processor][output]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     processor.prepareToPlay(44100.0, 4096);
 
     // Set FREQ to ~632Hz (param 0.5), OUTPUT to CENTRE (1)
@@ -305,7 +305,7 @@ TEST_CASE("Output selector CENTRE attenuates lows and highs", "[processor][outpu
 }
 
 TEST_CASE("Output selector ALL produces broadband output", "[processor][output]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     processor.prepareToPlay(44100.0, 4096);
 
     // Default OUTPUT is ALL (3)
@@ -346,7 +346,7 @@ TEST_CASE("Output selector ALL produces broadband output", "[processor][output]"
 }
 
 TEST_CASE("Output crossfade prevents clicks", "[processor][output][crossfade]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     const int blockSize = 512;
     processor.prepareToPlay(44100.0, blockSize);
 
@@ -421,7 +421,7 @@ TEST_CASE("Output crossfade prevents clicks", "[processor][output][crossfade]") 
 // --- Dual Mono Test ---
 
 TEST_CASE("Dual mono processes both channels", "[processor][stereo]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     processor.prepareToPlay(44100.0, 512);
 
     juce::AudioBuffer<float> buffer(2, 512);
@@ -455,7 +455,7 @@ TEST_CASE("Dual mono processes both channels", "[processor][stereo]") {
 // --- Sample Rate Test ---
 
 TEST_CASE("prepareToPlay at multiple sample rates", "[processor][samplerate]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     juce::MidiBuffer midi;
 
     const double sampleRates[] = { 44100.0, 48000.0, 96000.0 };
@@ -487,7 +487,7 @@ TEST_CASE("prepareToPlay at multiple sample rates", "[processor][samplerate]") {
 // ============================================================================
 
 TEST_CASE("getStateInformation produces data", "[state]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     juce::MemoryBlock destData;
     processor.getStateInformation(destData);
     REQUIRE(destData.getSize() > 0);
@@ -497,7 +497,7 @@ TEST_CASE("State round-trip preserves parameters", "[state]") {
     // Save state with non-default parameter values
     juce::MemoryBlock savedState;
     {
-        ThreeSistersProcessor processor;
+        Number3Processor processor;
         processor.apvts.getParameter("FREQ")->setValueNotifyingHost(0.8f);
         processor.apvts.getParameter("SPAN")->setValueNotifyingHost(0.6f);
         processor.apvts.getParameter("QUALITY")->setValueNotifyingHost(0.9f);
@@ -509,7 +509,7 @@ TEST_CASE("State round-trip preserves parameters", "[state]") {
 
     // Restore onto a fresh processor
     {
-        ThreeSistersProcessor processor;
+        Number3Processor processor;
         processor.setStateInformation(savedState.getData(), static_cast<int>(savedState.getSize()));
 
         auto* freq = processor.apvts.getRawParameterValue("FREQ");
@@ -530,7 +530,7 @@ TEST_CASE("State round-trip preserves parameters", "[state]") {
 }
 
 TEST_CASE("Saved state contains version", "[state]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     juce::MemoryBlock destData;
     processor.getStateInformation(destData);
 
@@ -544,7 +544,7 @@ TEST_CASE("Saved state contains version", "[state]") {
 }
 
 TEST_CASE("setStateInformation handles corrupt data", "[state]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     processor.prepareToPlay(44100.0, 512);
 
     // Garbage bytes -- should not crash
@@ -558,7 +558,7 @@ TEST_CASE("setStateInformation handles corrupt data", "[state]") {
 }
 
 TEST_CASE("setStateInformation handles empty data", "[state]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     processor.prepareToPlay(44100.0, 512);
 
     // Zero-size data -- should not crash
@@ -573,7 +573,7 @@ TEST_CASE("Forward compatibility: unknown params ignored", "[state]") {
     // Save state from current processor
     juce::MemoryBlock savedState;
     {
-        ThreeSistersProcessor processor;
+        Number3Processor processor;
         processor.apvts.getParameter("FREQ")->setValueNotifyingHost(0.7f);
         processor.getStateInformation(savedState);
     }
@@ -591,7 +591,7 @@ TEST_CASE("Forward compatibility: unknown params ignored", "[state]") {
     juce::AudioProcessor::copyXmlToBinary(*xml, modifiedState);
 
     // Restore onto fresh processor -- should not crash, known params correct
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     processor.setStateInformation(modifiedState.getData(),
                                    static_cast<int>(modifiedState.getSize()));
 
@@ -601,7 +601,7 @@ TEST_CASE("Forward compatibility: unknown params ignored", "[state]") {
 
 TEST_CASE("Forward compatibility: missing params get defaults", "[state]") {
     // Create minimal valid XML with only FREQ set
-    ThreeSistersProcessor tempProc;
+    Number3Processor tempProc;
     auto state = tempProc.apvts.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     REQUIRE(xml != nullptr);
@@ -633,7 +633,7 @@ TEST_CASE("Forward compatibility: missing params get defaults", "[state]") {
     juce::AudioProcessor::copyXmlToBinary(*modXml, stateData);
 
     // Restore onto fresh processor
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     processor.setStateInformation(stateData.getData(),
                                    static_cast<int>(stateData.getSize()));
 
@@ -661,7 +661,7 @@ std::vector<float> getImpulseResponse(double sampleRate, int fftSize,
                                        float freqParam = 0.5f,
                                        float qualityParam = 0.5f,
                                        int outputChoice = 3) {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     processor.apvts.getParameter("FREQ")->setValueNotifyingHost(freqParam);
     processor.apvts.getParameter("QUALITY")->setValueNotifyingHost(qualityParam);
     // Set output: for 4-choice param, normalised = index / 3.0
@@ -763,7 +763,7 @@ TEST_CASE("Filter slope consistent at different sample rates", "[samplerate][dsp
     auto specHigh = magnitudeSpectrum(irHigh);
 
     // Expected center frequency: ~632Hz
-    float centerHz = dsp::ThreeSistersEngine::paramToFreqHz(freqParam);
+    float centerHz = dsp::Number3Engine::paramToFreqHz(freqParam);
     float twiceCenter = centerHz * 2.0f;
 
     // Measure dB at center and at 2x center for each rate
@@ -796,7 +796,7 @@ TEST_CASE("Filter slope consistent at different sample rates", "[samplerate][dsp
 // ============================================================================
 
 TEST_CASE("setStateInformation rejects valid XML with wrong tag", "[state]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     processor.prepareToPlay(44100.0, 512);
 
     juce::XmlElement wrongTag("WRONG_TAG");
@@ -816,7 +816,7 @@ TEST_CASE("setStateInformation rejects valid XML with wrong tag", "[state]") {
 // ============================================================================
 
 TEST_CASE("OVERSAMPLE parameter exists with default Off", "[processor][oversampling]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     auto* param = processor.apvts.getRawParameterValue("OVERSAMPLE");
     REQUIRE(param != nullptr);
     REQUIRE(static_cast<int>(param->load()) == 0);  // Off
@@ -842,7 +842,7 @@ TEST_CASE("Oversampling Off: cutoff frequency matches expected value", "[process
 TEST_CASE("Oversampling 2x: cutoff frequency matches expected value", "[processor][oversampling][dsp]") {
     const int fftSize = 8192;
 
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     processor.apvts.getParameter("FREQ")->setValueNotifyingHost(0.5f);
     processor.apvts.getParameter("OUTPUT")->setValueNotifyingHost(1.0f / 3.0f);  // CENTRE
     // Set OVERSAMPLE to 2x (index 1). For 3 choices: normalised = 1/2 = 0.5
@@ -879,7 +879,7 @@ TEST_CASE("Oversampling 2x: cutoff frequency matches expected value", "[processo
 TEST_CASE("Oversampling 4x: cutoff frequency matches expected value", "[processor][oversampling][dsp]") {
     const int fftSize = 8192;
 
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     processor.apvts.getParameter("FREQ")->setValueNotifyingHost(0.5f);
     processor.apvts.getParameter("OUTPUT")->setValueNotifyingHost(1.0f / 3.0f);  // CENTRE
     // Set OVERSAMPLE to 4x (index 2). For 3 choices: normalised = 2/2 = 1.0
@@ -916,14 +916,14 @@ TEST_CASE("Oversampling 4x: cutoff frequency matches expected value", "[processo
 TEST_CASE("Oversampling parameter round-trips through state", "[processor][oversampling][state]") {
     juce::MemoryBlock savedState;
     {
-        ThreeSistersProcessor processor;
+        Number3Processor processor;
         // Set OVERSAMPLE to 4x (index 2)
         processor.apvts.getParameter("OVERSAMPLE")->setValueNotifyingHost(1.0f);
         processor.getStateInformation(savedState);
     }
 
     {
-        ThreeSistersProcessor processor;
+        Number3Processor processor;
         // Default should be Off (0)
         REQUIRE(static_cast<int>(processor.apvts.getRawParameterValue("OVERSAMPLE")->load()) == 0);
 
@@ -935,7 +935,7 @@ TEST_CASE("Oversampling parameter round-trips through state", "[processor][overs
 }
 
 TEST_CASE("Latency is non-zero when oversampling active", "[processor][oversampling]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
 
     SECTION("2x oversampling reports latency") {
         processor.apvts.getParameter("OVERSAMPLE")->setValueNotifyingHost(0.5f);
@@ -951,14 +951,14 @@ TEST_CASE("Latency is non-zero when oversampling active", "[processor][oversampl
 }
 
 TEST_CASE("Latency is zero when oversampling off", "[processor][oversampling]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
     // Default OVERSAMPLE = Off (0)
     processor.prepareToPlay(44100.0, 512);
     REQUIRE(processor.getLatencySamples() == 0);
 }
 
 TEST_CASE("processBlock with oversampling active does not crash", "[processor][oversampling]") {
-    ThreeSistersProcessor processor;
+    Number3Processor processor;
 
     SECTION("2x oversampling") {
         processor.apvts.getParameter("OVERSAMPLE")->setValueNotifyingHost(0.5f);
@@ -1008,7 +1008,7 @@ TEST_CASE("Restored state affects processBlock output", "[state][dsp]") {
     juce::MidiBuffer midi;
 
     // Helper to get spectral peak from a processor
-    auto getPeakFreq = [&](ThreeSistersProcessor& proc) {
+    auto getPeakFreq = [&](Number3Processor& proc) {
         proc.prepareToPlay(44100.0, blockSize);
 
         for (int b = 0; b < 8; ++b) {
@@ -1035,19 +1035,19 @@ TEST_CASE("Restored state affects processBlock output", "[state][dsp]") {
     // Save state with FREQ set high (~0.9) and OUTPUT=CENTRE
     juce::MemoryBlock savedState;
     {
-        ThreeSistersProcessor proc;
+        Number3Processor proc;
         proc.apvts.getParameter("FREQ")->setValueNotifyingHost(0.9f);
         proc.apvts.getParameter("OUTPUT")->setValueNotifyingHost(1.0f / 3.0f);
         proc.getStateInformation(savedState);
     }
 
     // Restore onto fresh processor and verify DSP uses restored params
-    ThreeSistersProcessor restored;
+    Number3Processor restored;
     restored.setStateInformation(savedState.getData(), static_cast<int>(savedState.getSize()));
     float restoredPeak = getPeakFreq(restored);
 
     // Default FREQ processor for comparison
-    ThreeSistersProcessor defaultProc;
+    Number3Processor defaultProc;
     defaultProc.apvts.getParameter("OUTPUT")->setValueNotifyingHost(1.0f / 3.0f);
     float defaultPeak = getPeakFreq(defaultProc);
 

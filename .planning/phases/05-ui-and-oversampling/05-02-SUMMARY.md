@@ -11,12 +11,12 @@ requires:
   - phase: 05-01-oversampling
     provides: "OVERSAMPLE APVTS parameter for UI binding, juce_dsp linked"
 provides:
-  - "Custom 400x350 ThreeSistersEditor with dark theme"
-  - "ThreeSistersLookAndFeel with flat-arc knob and button styling"
+  - "Custom 400x350 Number3Editor with dark theme"
+  - "Number3LookAndFeel with flat-arc knob and button styling"
   - "FrequencyResponseDisplay computing SVF magnitude curves from APVTS parameters"
   - "APVTS SliderAttachments for FREQ, SPAN, QUALITY knobs"
   - "Radio-group button selectors for MODE, OUTPUT, OVERSAMPLE"
-  - "createEditor returns ThreeSistersEditor (replaces GenericAudioProcessorEditor)"
+  - "createEditor returns Number3Editor (replaces GenericAudioProcessorEditor)"
 affects: [future-ui-enhancements, v2-resizable-ui]
 
 # Tech tracking
@@ -26,7 +26,7 @@ tech-stack:
 
 key-files:
   created:
-    - src/ui/ThreeSistersLookAndFeel.h
+    - src/ui/Number3LookAndFeel.h
     - src/ui/FrequencyResponseDisplay.h
   modified:
     - src/PluginEditor.h
@@ -64,8 +64,8 @@ completed: 2026-03-05
 - **Files modified:** 5
 
 ## Accomplishments
-- Custom ThreeSistersEditor replaces GenericAudioProcessorEditor with professional dark-themed UI
-- ThreeSistersLookAndFeel with flat-arc rotary knobs (amber value arc, white pointer) and toggle button styling
+- Custom Number3Editor replaces GenericAudioProcessorEditor with professional dark-themed UI
+- Number3LookAndFeel with flat-arc rotary knobs (amber value arc, white pointer) and toggle button styling
 - FrequencyResponseDisplay computes and draws three SVF magnitude curves (blue/green/rose) updating in real time from APVTS parameters
 - Three FREQ/SPAN/QUALITY knobs with SliderAttachments for real-time parameter control
 - Radio-group button selectors for MODE (XOVER/FORMANT), OUTPUT (LOW/CENTRE/HIGH/ALL), and OVERSAMPLE (OFF/2x/4x)
@@ -80,11 +80,11 @@ Each task was committed atomically:
 3. **Task 3: Verify complete UI and oversampling in DAW** - checkpoint:human-verify (approved, no commit)
 
 ## Files Created/Modified
-- `src/ui/ThreeSistersLookAndFeel.h` - Custom LookAndFeel with flat-arc drawRotarySlider, button background/text overrides, amber accent colour constants
+- `src/ui/Number3LookAndFeel.h` - Custom LookAndFeel with flat-arc drawRotarySlider, button background/text overrides, amber accent colour constants
 - `src/ui/FrequencyResponseDisplay.h` - Component computing SVF LP/BP/HP magnitude curves from APVTS params, APVTS Listener with thread-safe repaint
-- `src/PluginEditor.h` - Full ThreeSistersEditor class with sliders, attachments, button arrays, frequency display, APVTS listener
+- `src/PluginEditor.h` - Full Number3Editor class with sliders, attachments, button arrays, frequency display, APVTS listener
 - `src/PluginEditor.cpp` - Editor implementation: constructor with APVTS binding, resized() layout, paint() dark background, parameterChanged() for button sync
-- `src/PluginProcessor.cpp` - createEditor() returns ThreeSistersEditor instead of GenericAudioProcessorEditor
+- `src/PluginProcessor.cpp` - createEditor() returns Number3Editor instead of GenericAudioProcessorEditor
 
 ## Decisions Made
 - Header-only UI components in src/ui/ for simplicity (no additional .cpp files or CMakeLists changes needed)

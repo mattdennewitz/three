@@ -61,7 +61,7 @@ human_verification:
 | `test/dsp/SVFTests.cpp` | SVF frequency, self-oscillation, saturation tests | VERIFIED | 351 lines, 10 TEST_CASE entries with tags [svf][frequency-response], [svf][self-oscillation], [svf][saturation], [svf][reset], [svf][stability], [svf][denormals]; includes `#include "dsp/SVF.h"` |
 | `test/dsp/ParameterSmootherTests.cpp` | Smoother convergence and sample-rate tests | VERIFIED | 191 lines, 9 TEST_CASE entries with tags [smoother][convergence], [smoother][sample-rate], [smoother][is-smoothing], [smoother][stability], [smoother][retarget], [smoother][snap]; includes `#include "dsp/ParameterSmoother.h"` |
 | `test/dsp/FilterPairTests.cpp` | FilterPair slope, self-oscillation, stability tests | VERIFIED | 374 lines, 7 TEST_CASE entries with tags [filter-pair][slope], [filter-pair][hp-slope], [filter-pair][stage-outputs], [filter-pair][self-oscillation], [filter-pair][reset], [filter-pair][denormals], [filter-pair][parameter-propagation]; includes `#include "dsp/FilterPair.h"` |
-| `CMakeLists.txt` (updated) | DSP test sources in ThreeSistersTests | VERIFIED | `DSP_TEST_SOURCES` variable lists all 3 DSP test files; `ThreeSistersTests` includes `${DSP_TEST_SOURCES}`; `target_include_directories` adds `src/` for `#include "dsp/..."` paths |
+| `CMakeLists.txt` (updated) | DSP test sources in Number3Tests | VERIFIED | `DSP_TEST_SOURCES` variable lists all 3 DSP test files; `Number3Tests` includes `${DSP_TEST_SOURCES}`; `target_include_directories` adds `src/` for `#include "dsp/..."` paths |
 
 ### Key Link Verification
 
@@ -117,7 +117,7 @@ The plan specified "FilterPair HP output (stage2.hp after feeding stage1.hp) has
 
 #### 1. Full Test Suite Execution
 
-**Test:** From project root, run `make test` or `cd build && cmake --build . --target ThreeSistersTests && ctest --output-on-failure`
+**Test:** From project root, run `make test` or `cd build && cmake --build . --target Number3Tests && ctest --output-on-failure`
 **Expected:** 32 tests pass, 0 failures. Output shows all four test groups: plugin tests (6), SVF tests (10), smoother tests (9), FilterPair tests (7). Total assertions reported: ~317,196.
 **Why human:** Requires building JUCE submodule (~5 min first build). Cannot execute cmake/ninja in this verification environment.
 

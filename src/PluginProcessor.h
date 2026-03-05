@@ -1,15 +1,15 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_dsp/juce_dsp.h>
-#include "dsp/ThreeSistersEngine.h"
+#include "dsp/Number3Engine.h"
 #include "dsp/ParameterSmoother.h"
 #include <array>
 
-class ThreeSistersProcessor : public juce::AudioProcessor
+class Number3Processor : public juce::AudioProcessor
 {
 public:
-    ThreeSistersProcessor();
-    ~ThreeSistersProcessor() override;
+    Number3Processor();
+    ~Number3Processor() override;
 
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
@@ -42,7 +42,7 @@ private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
     // Dual mono engine instances (one per channel)
-    dsp::ThreeSistersEngine engines[2];
+    dsp::Number3Engine engines[2];
 
     // Cached atomic parameter pointers from APVTS
     std::atomic<float>* freqParam = nullptr;
@@ -62,5 +62,5 @@ private:
     // Previous output selection for change detection (audio thread only)
     int previousOutput = 3;  // default ALL
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ThreeSistersProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Number3Processor)
 };

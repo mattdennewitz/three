@@ -1,15 +1,15 @@
 ---
-phase: 03-three-sisters-engine
+phase: 03-number-3-engine
 plan: 01
 subsystem: dsp
-tags: [three-sisters, engine, crossover, svf, serial-chain, v-oct, freq, span, quality, self-oscillation]
+tags: [number-3, engine, crossover, svf, serial-chain, v-oct, freq, span, quality, self-oscillation]
 
 # Dependency graph
 requires:
   - phase: 02-core-dsp-svf-and-filter-pair
     provides: TPT SVF with tanh saturation, ParameterSmoother, FilterPair (Plans 01+02)
 provides:
-  - ThreeSistersEngine class with crossover serial chain topology
+  - Number3Engine class with crossover serial chain topology
   - EngineOutput struct with {low, centre, high, all} outputs
   - V/Oct exponential FREQ mapping (20Hz-20kHz) with freqHzToParam/paramToFreqHz
   - SPAN spreading (up to 4 octaves per side) with log-frequency symmetry
@@ -24,8 +24,8 @@ tech-stack:
 
 key-files:
   created:
-    - src/dsp/ThreeSistersEngine.h
-    - test/dsp/ThreeSistersEngineTests.cpp
+    - src/dsp/Number3Engine.h
+    - test/dsp/Number3EngineTests.cpp
   modified:
     - CMakeLists.txt
 
@@ -36,7 +36,7 @@ key-decisions:
   - "QUALITY CW mapping: Q = 0.5 * pow(400, t) where t = (quality-0.5)*2, giving Q range 0.5 to 200"
 
 patterns-established:
-  - "ThreeSistersEngine as header-only in dsp namespace composing raw SVFs (not FilterPair)"
+  - "Number3Engine as header-only in dsp namespace composing raw SVFs (not FilterPair)"
   - "Static paramToFreqHz/freqHzToParam helpers for V/Oct conversion in tests and engine"
   - "snapParameters() for deterministic test setup (bypass smoother ramp)"
   - "Engine-level frequency clamping before SVF calls"
@@ -48,7 +48,7 @@ duration: 10min
 completed: 2026-03-04
 ---
 
-# Phase 3 Plan 01: ThreeSistersEngine Crossover Mode Summary
+# Phase 3 Plan 01: Number3Engine Crossover Mode Summary
 
 **Three-band crossover engine with serial chain topology (Input -> LOW LP cascade -> residual -> CENTRE BP -> residual -> HIGH HP cascade), V/Oct FREQ mapping, SPAN spreading, and QUALITY CW self-oscillation**
 
@@ -61,7 +61,7 @@ completed: 2026-03-04
 - **Files modified:** 3
 
 ## Accomplishments
-- ThreeSistersEngine composes 6 raw SVFs (2 per band) with crossover serial chain routing verified by DFT frequency response
+- Number3Engine composes 6 raw SVFs (2 per band) with crossover serial chain routing verified by DFT frequency response
 - LOW output has 24dB/oct LP rolloff, HIGH output has HP character with steep transition band, CENTRE has bandpass character between LOW and HIGH cutoffs
 - FREQ V/Oct mapping covers 20Hz-20kHz with correct exponential curve, SPAN spreads bands up to 4 octaves apart, converges all bands at SPAN=0
 - QUALITY CW at max produces bounded self-oscillation (no NaN, no inf, amplitude < 10.0) that sustains after 0.5s
@@ -71,15 +71,15 @@ completed: 2026-03-04
 
 Each task was committed atomically (TDD: test then feat then refactor):
 
-1. **Task 1: ThreeSistersEngine crossover mode with TDD tests**
+1. **Task 1: Number3Engine crossover mode with TDD tests**
    - `8e64818` (test) - 8 failing engine tests for crossover slopes, parameter mapping, self-oscillation, reset
-   - `0ae36ed` (feat) - ThreeSistersEngine implementation with crossover serial chain, all 46 tests passing
+   - `0ae36ed` (feat) - Number3Engine implementation with crossover serial chain, all 46 tests passing
    - `eb1cfe4` (refactor) - Extract kMaxSpanOctaves constant
 
 ## Files Created/Modified
-- `src/dsp/ThreeSistersEngine.h` - Header-only three-band engine with EngineOutput struct, crossover serial chain, V/Oct FREQ/SPAN/QUALITY mapping, 6 raw SVFs
-- `test/dsp/ThreeSistersEngineTests.cpp` - 8 test cases: LP slope, HP character, CENTRE bandpass, FREQ V/Oct, SPAN convergence, SPAN spreading, QUALITY self-oscillation, reset
-- `CMakeLists.txt` - Added ThreeSistersEngineTests.cpp to DSP_TEST_SOURCES
+- `src/dsp/Number3Engine.h` - Header-only three-band engine with EngineOutput struct, crossover serial chain, V/Oct FREQ/SPAN/QUALITY mapping, 6 raw SVFs
+- `test/dsp/Number3EngineTests.cpp` - 8 test cases: LP slope, HP character, CENTRE bandpass, FREQ V/Oct, SPAN convergence, SPAN spreading, QUALITY self-oscillation, reset
+- `CMakeLists.txt` - Added Number3EngineTests.cpp to DSP_TEST_SOURCES
 
 ## Decisions Made
 - **Raw SVF pairs instead of FilterPair:** The engine needs fine-grained control over inter-stage routing that varies per mode. LOW uses LP cascade (stage1.lp -> stage2), HIGH uses HP cascade (stage1.hp -> stage2), CENTRE uses single-SVF BP. FilterPair's fixed LP-cascade routing doesn't support this.
@@ -95,7 +95,7 @@ Each task was committed atomically (TDD: test then feat then refactor):
 - **Found during:** Task 1 (GREEN phase)
 - **Issue:** Plan specified measuring 24dB/oct HP slope at 250Hz/500Hz below cutoff. The tanh SVF's HP cascade produces a finite stopband floor (~-35dB) rather than increasing attenuation, making traditional slope measurement invalid in the deep stopband.
 - **Fix:** Changed HP test to verify HP character via passband-vs-stopband contrast (>25dB between 1kHz and 12kHz) and steep transition-band slope (>20dB from 4kHz to 8kHz). This correctly validates the HP cascade's filtering behavior while accounting for the tanh nonlinearity.
-- **Files modified:** test/dsp/ThreeSistersEngineTests.cpp
+- **Files modified:** test/dsp/Number3EngineTests.cpp
 - **Verification:** Test passes with >33dB passband-stopband contrast and >31dB transition-band slope
 - **Committed in:** 0ae36ed
 
@@ -103,7 +103,7 @@ Each task was committed atomically (TDD: test then feat then refactor):
 - **Found during:** Task 1 (GREEN phase)
 - **Issue:** Plan specified >6dB rolloff one octave below CENTRE peak. In the serial chain, CENTRE receives the HP residual from LOW, so low-side rolloff is provided by the upstream chain, not CENTRE's own filter. With narrow SPAN, the HP residual feeding CENTRE doesn't have enough spectral separation for a clean one-octave rolloff measurement.
 - **Fix:** Changed to wider SPAN (0.75) for better band separation and verified bandpass character via peak-vs-extremes (>6dB at 50Hz and 15kHz relative to peak) instead of one-octave rolloff.
-- **Files modified:** test/dsp/ThreeSistersEngineTests.cpp
+- **Files modified:** test/dsp/Number3EngineTests.cpp
 - **Verification:** Test passes with clear bandpass peak between 200-5000Hz and >6dB attenuation at both extremes
 - **Committed in:** 0ae36ed
 
@@ -119,7 +119,7 @@ None beyond the auto-fixed deviations above.
 None - no external service configuration required.
 
 ## Next Phase Readiness
-- ThreeSistersEngine crossover mode is complete and tested
+- Number3Engine crossover mode is complete and tested
 - Plan 03-02 will add: formant mode (parallel BP routing), click-free mode crossfade, QUALITY CCW notch behavior, parameter extreme stability tests
 - The engine uses raw SVF pairs (not FilterPair), enabling flexible routing per mode in Plan 03-02
 - QUALITY CCW currently defaults to Butterworth Q=0.707 -- Plan 03-02 adds notch interpolation
@@ -130,5 +130,5 @@ None - no external service configuration required.
 All files exist. All commits verified.
 
 ---
-*Phase: 03-three-sisters-engine*
+*Phase: 03-number-3-engine*
 *Completed: 2026-03-04*

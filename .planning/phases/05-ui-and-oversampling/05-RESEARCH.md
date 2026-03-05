@@ -20,7 +20,7 @@ The frequency response display computes analytical magnitude responses from the 
 - Flat arc knobs: colored arc indicator around a circular knob face, thin pointer line from center
 - Warm orange/amber accent color for knob arcs and active button states
 - Window size: 400x350 pixels (expanded from 250 to fit frequency response display)
-- Minimal title text at the top ("Three Sisters"), not too prominent
+- Minimal title text at the top ("Number 3"), not too prominent
 - Three knobs (FREQ, SPAN, QUALITY) in a horizontal row, evenly spaced
 - No numeric value readouts on knobs -- users rely on ears, not numbers
 - Labels below each knob
@@ -78,7 +78,7 @@ None -- discussion stayed within phase scope
 ### CMake Changes Required
 ```cmake
 # Add juce_dsp to both plugin and test targets
-target_link_libraries(ThreeSisters PRIVATE
+target_link_libraries(Number3 PRIVATE
     juce::juce_audio_processors
     juce::juce_audio_utils
     juce::juce_gui_basics
@@ -97,11 +97,11 @@ src/
 ├── PluginProcessor.h/cpp      # Add OVERSAMPLE param, oversampling array, modified processBlock
 ├── PluginEditor.h/cpp          # Custom editor with all UI components
 ├── ui/
-│   ├── ThreeSistersLookAndFeel.h  # Custom LookAndFeel for flat-arc knobs and button styling
+│   ├── Number3LookAndFeel.h  # Custom LookAndFeel for flat-arc knobs and button styling
 │   └── FrequencyResponseDisplay.h # Component that computes and draws frequency response
 └── dsp/
     ├── SVF.h                   # Add static method for frequency response computation
-    ├── ThreeSistersEngine.h    # Existing (unchanged)
+    ├── Number3Engine.h    # Existing (unchanged)
     ├── ParameterSmoother.h     # Existing (unchanged)
     └── FilterPair.h            # Existing (unchanged)
 ```
@@ -112,7 +112,7 @@ src/
 **Example:**
 ```cpp
 // Source: JUCE LookAndFeel_V4 API (juce_LookAndFeel_V4.h line 215)
-class ThreeSistersLookAndFeel : public juce::LookAndFeel_V4
+class Number3LookAndFeel : public juce::LookAndFeel_V4
 {
 public:
     void drawRotarySlider(juce::Graphics& g,
@@ -360,7 +360,7 @@ Note: Factor 0 creates a dummy stage (1x, passthrough). Factor 1 = 2^1 = 2x. Fac
 ### Editor Layout (resized)
 ```cpp
 // Source: JUCE Component API
-void ThreeSistersEditor::resized()
+void Number3Editor::resized()
 {
     auto area = getLocalBounds();
 
@@ -388,7 +388,7 @@ void ThreeSistersEditor::resized()
 ### Oversampling Integration in processBlock
 ```cpp
 // Source: JUCE DSPModulePluginDemo.h pattern
-void ThreeSistersProcessor::processBlock(juce::AudioBuffer<float>& buffer,
+void Number3Processor::processBlock(juce::AudioBuffer<float>& buffer,
                                           juce::MidiBuffer& midiMessages)
 {
     juce::ScopedNoDenormals noDenormals;
@@ -439,7 +439,7 @@ layout.add(std::make_unique<juce::AudioParameterChoice>(
 
 ### Custom Button Styling via LookAndFeel
 ```cpp
-void ThreeSistersLookAndFeel::drawButtonBackground(
+void Number3LookAndFeel::drawButtonBackground(
     juce::Graphics& g, juce::Button& button,
     const juce::Colour& backgroundColour,
     bool shouldDrawButtonAsHighlighted,

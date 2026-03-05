@@ -1,14 +1,14 @@
 ---
-phase: 03-three-sisters-engine
+phase: 03-number-3-engine
 verified: 2026-03-04T19:00:00Z
 status: passed
 score: 5/5 success criteria verified
 re_verification: false
 ---
 
-# Phase 3: Three Sisters Engine Verification Report
+# Phase 3: Number 3 Engine Verification Report
 
-**Phase Goal:** The complete Three Sisters filter topology -- three filter bands with crossover and formant routing, FREQ/SPAN/QUALITY parameter mappings, and click-free mode switching -- all JUCE-free
+**Phase Goal:** The complete Number 3 filter topology -- three filter bands with crossover and formant routing, FREQ/SPAN/QUALITY parameter mappings, and click-free mode switching -- all JUCE-free
 **Verified:** 2026-03-04T19:00:00Z
 **Status:** PASSED
 **Re-verification:** No -- initial verification
@@ -35,9 +35,9 @@ re_verification: false
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `src/dsp/ThreeSistersEngine.h` | Three-band engine with EngineOutput struct, crossover processing, FREQ/SPAN/QUALITY parameter mapping | VERIFIED | 221 lines. Contains `class ThreeSistersEngine`, `struct EngineOutput {low, centre, high, all}`, `processCrossover()`, `processFormant()`, `applyNotch()`, `setMode()`, all 4 ParameterSmoothers, 6 SVF instances. Header-only, JUCE-free, in `dsp` namespace. |
-| `test/dsp/ThreeSistersEngineTests.cpp` | TDD tests for crossover, formant, crossfade, notch, stability | VERIFIED | 924 lines, 19 TEST_CASE entries. Contains `[engine][crossover]`, `[engine][formant]`, `[engine][notch]`, `[engine][crossfade]`, `[engine][stability]`, `[engine][denormals]`, `[engine][reset]` test groups. All substantive DFT-based measurements. |
-| `CMakeLists.txt` | ThreeSistersEngineTests.cpp added to DSP_TEST_SOURCES | VERIFIED | Line 64: `test/dsp/ThreeSistersEngineTests.cpp` present in `DSP_TEST_SOURCES`. |
+| `src/dsp/Number3Engine.h` | Three-band engine with EngineOutput struct, crossover processing, FREQ/SPAN/QUALITY parameter mapping | VERIFIED | 221 lines. Contains `class Number3Engine`, `struct EngineOutput {low, centre, high, all}`, `processCrossover()`, `processFormant()`, `applyNotch()`, `setMode()`, all 4 ParameterSmoothers, 6 SVF instances. Header-only, JUCE-free, in `dsp` namespace. |
+| `test/dsp/Number3EngineTests.cpp` | TDD tests for crossover, formant, crossfade, notch, stability | VERIFIED | 924 lines, 19 TEST_CASE entries. Contains `[engine][crossover]`, `[engine][formant]`, `[engine][notch]`, `[engine][crossfade]`, `[engine][stability]`, `[engine][denormals]`, `[engine][reset]` test groups. All substantive DFT-based measurements. |
+| `CMakeLists.txt` | Number3EngineTests.cpp added to DSP_TEST_SOURCES | VERIFIED | Line 64: `test/dsp/Number3EngineTests.cpp` present in `DSP_TEST_SOURCES`. |
 
 ---
 
@@ -45,10 +45,10 @@ re_verification: false
 
 | From | To | Via | Status | Details |
 |------|----|----|--------|---------|
-| `ThreeSistersEngine.h` | `SVF.h` | 6 SVF instances (lowSvf[2], centreSvf[2], highSvf[2]) | VERIFIED | Lines 210-212: `SVF lowSvf[2]`, `SVF centreSvf[2]`, `SVF highSvf[2]`. Used in `prepare()`, `process()`, `processCrossover()`, `processFormant()`, `reset()`. Pattern `lowSvf/centreSvf/highSvf` used throughout. |
-| `ThreeSistersEngine.h` | `ParameterSmoother.h` | Smooths FREQ, SPAN, QUALITY, MODE | VERIFIED | Lines 213-216: `freqSmoother`, `spanSmoother`, `qualitySmoother`, `modeSmoother`. All prepared with time constants (7ms for param trio, 15ms for mode). All called `.next()` in `process()`, `.snapToTarget()` in `snapParameters()`. |
-| `ThreeSistersEngine.h` | `ParameterSmoother.h` | modeSmoother for crossfade blend | VERIFIED | Line 216: `ParameterSmoother modeSmoother`. Prepared at 15ms (line 45). Read as `modeBlend` each sample. Used to gate between `processCrossover`, `processFormant`, or dual-path blend. |
-| `ThreeSistersEngine::process` | `processCrossover` / `processFormant` | Mode blend dispatch at 1e-5 thresholds | VERIFIED | Lines 110-125: `if (modeBlend < 1e-5f)` -> `processCrossover`, `else if (modeBlend > 1.0f - 1e-5f)` -> `processFormant`, `else` both paths blended linearly. |
+| `Number3Engine.h` | `SVF.h` | 6 SVF instances (lowSvf[2], centreSvf[2], highSvf[2]) | VERIFIED | Lines 210-212: `SVF lowSvf[2]`, `SVF centreSvf[2]`, `SVF highSvf[2]`. Used in `prepare()`, `process()`, `processCrossover()`, `processFormant()`, `reset()`. Pattern `lowSvf/centreSvf/highSvf` used throughout. |
+| `Number3Engine.h` | `ParameterSmoother.h` | Smooths FREQ, SPAN, QUALITY, MODE | VERIFIED | Lines 213-216: `freqSmoother`, `spanSmoother`, `qualitySmoother`, `modeSmoother`. All prepared with time constants (7ms for param trio, 15ms for mode). All called `.next()` in `process()`, `.snapToTarget()` in `snapParameters()`. |
+| `Number3Engine.h` | `ParameterSmoother.h` | modeSmoother for crossfade blend | VERIFIED | Line 216: `ParameterSmoother modeSmoother`. Prepared at 15ms (line 45). Read as `modeBlend` each sample. Used to gate between `processCrossover`, `processFormant`, or dual-path blend. |
+| `Number3Engine::process` | `processCrossover` / `processFormant` | Mode blend dispatch at 1e-5 thresholds | VERIFIED | Lines 110-125: `if (modeBlend < 1e-5f)` -> `processCrossover`, `else if (modeBlend > 1.0f - 1e-5f)` -> `processFormant`, `else` both paths blended linearly. |
 
 ---
 
@@ -75,18 +75,18 @@ None detected.
 
 | File | Pattern | Result |
 |------|---------|--------|
-| `src/dsp/ThreeSistersEngine.h` | TODO/FIXME/PLACEHOLDER | None found |
-| `src/dsp/ThreeSistersEngine.h` | Empty implementations (return null/{}/ []) | None found -- all methods substantive |
-| `test/dsp/ThreeSistersEngineTests.cpp` | TODO/FIXME/PLACEHOLDER | None found |
-| `test/dsp/ThreeSistersEngineTests.cpp` | Stub assertions (trivially true) | None found -- all use DFT-based measurement or brute-force sweeps |
+| `src/dsp/Number3Engine.h` | TODO/FIXME/PLACEHOLDER | None found |
+| `src/dsp/Number3Engine.h` | Empty implementations (return null/{}/ []) | None found -- all methods substantive |
+| `test/dsp/Number3EngineTests.cpp` | TODO/FIXME/PLACEHOLDER | None found |
+| `test/dsp/Number3EngineTests.cpp` | Stub assertions (trivially true) | None found -- all use DFT-based measurement or brute-force sweeps |
 
 ---
 
 ### Test Suite Verification
 
-- **Total test cases:** 57 (verified by running `ThreeSistersTests`)
+- **Total test cases:** 57 (verified by running `Number3Tests`)
 - **Result:** `All tests passed (421740 assertions in 57 test cases)`
-- **Engine tests (phase 3):** 19 TEST_CASE blocks in `ThreeSistersEngineTests.cpp`
+- **Engine tests (phase 3):** 19 TEST_CASE blocks in `Number3EngineTests.cpp`
 - **Regression tests (phases 1-2):** 38 (12 SVF + 11 ParameterSmoother + 9 FilterPair + 6 Plugin)
 - **All 57 tests pass with zero failures**
 
@@ -96,8 +96,8 @@ All commits documented in summaries confirmed present in git history:
 
 | Commit | Type | Description |
 |--------|------|-------------|
-| `8e64818` | test | 8 failing ThreeSistersEngine crossover tests |
-| `0ae36ed` | feat | ThreeSistersEngine crossover implementation |
+| `8e64818` | test | 8 failing Number3Engine crossover tests |
+| `0ae36ed` | feat | Number3Engine crossover implementation |
 | `eb1cfe4` | refactor | Extract kMaxSpanOctaves constant |
 | `d9b451f` | test | 6 failing formant/notch tests |
 | `974328d` | feat | Formant mode, modeSmoother, applyNotch, QUALITY CCW |
@@ -113,13 +113,13 @@ None required. All phase 3 success criteria are verifiable programmatically via 
 - Mode switching behavior (sample-by-sample delta measurement)
 - Parameter convergence (two-engine output comparison)
 
-Audio quality in a DAW (does it sound like a Three Sisters filter) is not a Phase 3 success criterion -- that is deferred to Phase 4+ integration verification.
+Audio quality in a DAW (does it sound like a Number 3 filter) is not a Phase 3 success criterion -- that is deferred to Phase 4+ integration verification.
 
 ---
 
 ### Summary
 
-Phase 3 fully achieves its goal. The `ThreeSistersEngine` is a complete, JUCE-free implementation of the Three Sisters filter topology:
+Phase 3 fully achieves its goal. The `Number3Engine` is a complete, JUCE-free implementation of the Number 3 filter topology:
 
 - **Crossover mode** is verified by DFT frequency response: LOW has correct LP cascade rolloff, HIGH has HP cascade character with steep transition band, CENTRE has bandpass character between the two.
 - **Formant mode** is verified by DFT peak location: all three bands act as independent 12dB/oct bandpass filters with peaks at their respective FREQ/SPAN-derived cutoff frequencies.

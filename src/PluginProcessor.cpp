@@ -1,7 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-ThreeSistersProcessor::ThreeSistersProcessor()
+Number3Processor::Number3Processor()
     : AudioProcessor(BusesProperties()
         .withInput("Input", juce::AudioChannelSet::stereo(), true)
         .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
@@ -20,10 +20,10 @@ ThreeSistersProcessor::ThreeSistersProcessor()
     oversampleParam = apvts.getRawParameterValue("OVERSAMPLE");
 }
 
-ThreeSistersProcessor::~ThreeSistersProcessor() {}
+Number3Processor::~Number3Processor() {}
 
 juce::AudioProcessorValueTreeState::ParameterLayout
-ThreeSistersProcessor::createParameterLayout()
+Number3Processor::createParameterLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
 
@@ -66,18 +66,18 @@ ThreeSistersProcessor::createParameterLayout()
     return layout;
 }
 
-const juce::String ThreeSistersProcessor::getName() const { return JucePlugin_Name; }
-bool ThreeSistersProcessor::acceptsMidi() const { return false; }
-bool ThreeSistersProcessor::producesMidi() const { return false; }
-bool ThreeSistersProcessor::isMidiEffect() const { return false; }
-double ThreeSistersProcessor::getTailLengthSeconds() const { return 0.0; }
-int ThreeSistersProcessor::getNumPrograms() { return 1; }
-int ThreeSistersProcessor::getCurrentProgram() { return 0; }
-void ThreeSistersProcessor::setCurrentProgram(int) {}
-const juce::String ThreeSistersProcessor::getProgramName(int) { return {}; }
-void ThreeSistersProcessor::changeProgramName(int, const juce::String&) {}
+const juce::String Number3Processor::getName() const { return JucePlugin_Name; }
+bool Number3Processor::acceptsMidi() const { return false; }
+bool Number3Processor::producesMidi() const { return false; }
+bool Number3Processor::isMidiEffect() const { return false; }
+double Number3Processor::getTailLengthSeconds() const { return 0.0; }
+int Number3Processor::getNumPrograms() { return 1; }
+int Number3Processor::getCurrentProgram() { return 0; }
+void Number3Processor::setCurrentProgram(int) {}
+const juce::String Number3Processor::getProgramName(int) { return {}; }
+void Number3Processor::changeProgramName(int, const juce::String&) {}
 
-void ThreeSistersProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
+void Number3Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
     // Read current oversampling selection
     currentOversamplingIndex = static_cast<int>(oversampleParam->load());
@@ -132,9 +132,9 @@ void ThreeSistersProcessor::prepareToPlay(double sampleRate, int samplesPerBlock
         std::round(oversamplers[static_cast<size_t>(currentOversamplingIndex)].getLatencyInSamples())));
 }
 
-void ThreeSistersProcessor::releaseResources() {}
+void Number3Processor::releaseResources() {}
 
-bool ThreeSistersProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
+bool Number3Processor::isBusesLayoutSupported(const BusesLayout& layouts) const
 {
     if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
         return false;
@@ -143,7 +143,7 @@ bool ThreeSistersProcessor::isBusesLayoutSupported(const BusesLayout& layouts) c
     return true;
 }
 
-void ThreeSistersProcessor::processBlock(juce::AudioBuffer<float>& buffer,
+void Number3Processor::processBlock(juce::AudioBuffer<float>& buffer,
                                           juce::MidiBuffer& midiMessages)
 {
     juce::ScopedNoDenormals noDenormals;
@@ -234,14 +234,14 @@ void ThreeSistersProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         buffer.clear(i, 0, numSamples);
 }
 
-bool ThreeSistersProcessor::hasEditor() const { return true; }
+bool Number3Processor::hasEditor() const { return true; }
 
-juce::AudioProcessorEditor* ThreeSistersProcessor::createEditor()
+juce::AudioProcessorEditor* Number3Processor::createEditor()
 {
-    return new ThreeSistersEditor(*this);
+    return new Number3Editor(*this);
 }
 
-void ThreeSistersProcessor::getStateInformation(juce::MemoryBlock& destData)
+void Number3Processor::getStateInformation(juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
@@ -254,7 +254,7 @@ void ThreeSistersProcessor::getStateInformation(juce::MemoryBlock& destData)
     copyXmlToBinary(*xml, destData);
 }
 
-void ThreeSistersProcessor::setStateInformation(const void* data, int sizeInBytes)
+void Number3Processor::setStateInformation(const void* data, int sizeInBytes)
 {
     if (data == nullptr || sizeInBytes <= 0)
         return;
@@ -262,14 +262,14 @@ void ThreeSistersProcessor::setStateInformation(const void* data, int sizeInByte
     std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, sizeInBytes));
     if (xml == nullptr)
     {
-        DBG("Three Sisters: setStateInformation failed -- could not parse XML from "
+        DBG("Number 3: setStateInformation failed -- could not parse XML from "
             + juce::String(sizeInBytes) + " bytes");
         jassertfalse;
         return;
     }
     if (!xml->hasTagName(apvts.state.getType()))
     {
-        DBG("Three Sisters: setStateInformation failed -- expected tag '"
+        DBG("Number 3: setStateInformation failed -- expected tag '"
             + apvts.state.getType().toString() + "' but got '" + xml->getTagName() + "'");
         jassertfalse;
         return;
@@ -283,7 +283,7 @@ void ThreeSistersProcessor::setStateInformation(const void* data, int sizeInByte
     auto newState = juce::ValueTree::fromXml(*xml);
     if (!newState.isValid())
     {
-        DBG("Three Sisters: setStateInformation failed -- XML did not produce a valid ValueTree");
+        DBG("Number 3: setStateInformation failed -- XML did not produce a valid ValueTree");
         jassertfalse;
         return;
     }
@@ -293,5 +293,5 @@ void ThreeSistersProcessor::setStateInformation(const void* data, int sizeInByte
 // Plugin instantiation
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
-    return new ThreeSistersProcessor();
+    return new Number3Processor();
 }

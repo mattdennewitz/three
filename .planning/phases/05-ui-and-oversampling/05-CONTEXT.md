@@ -6,7 +6,7 @@
 <domain>
 ## Phase Boundary
 
-A minimal, functional plugin editor with knobs for FREQ/SPAN/QUALITY, mode toggle (crossover/formant), output selector (LOW/CENTRE/HIGH/ALL), and configurable oversampling (off/2x/4x). The editor replaces the current GenericAudioProcessorEditor with a custom ThreeSistersEditor.
+A minimal, functional plugin editor with knobs for FREQ/SPAN/QUALITY, mode toggle (crossover/formant), output selector (LOW/CENTRE/HIGH/ALL), and configurable oversampling (off/2x/4x). The editor replaces the current GenericAudioProcessorEditor with a custom Number3Editor.
 
 </domain>
 
@@ -18,7 +18,7 @@ A minimal, functional plugin editor with knobs for FREQ/SPAN/QUALITY, mode toggl
 - Flat arc knobs: colored arc indicator around a circular knob face, thin pointer line from center
 - Warm orange/amber accent color for knob arcs and active button states
 - Window size: 400x350 pixels (expanded from 250 to fit frequency response display)
-- Minimal title text at the top ("Three Sisters"), not too prominent
+- Minimal title text at the top ("Number 3"), not too prominent
 
 ### Knob layout
 - Three knobs (FREQ, SPAN, QUALITY) in a horizontal row, evenly spaced
@@ -80,9 +80,9 @@ A minimal, functional plugin editor with knobs for FREQ/SPAN/QUALITY, mode toggl
 ## Existing Code Insights
 
 ### Reusable Assets
-- `ThreeSistersEditor` class: Empty shell exists in PluginEditor.h/cpp with paint() and resized() stubs
-- `ThreeSistersProcessor::apvts`: Public APVTS with all 5 parameters already defined and working
-- `PluginProcessor::createEditor()`: Currently returns GenericAudioProcessorEditor — needs to return ThreeSistersEditor instead
+- `Number3Editor` class: Empty shell exists in PluginEditor.h/cpp with paint() and resized() stubs
+- `Number3Processor::apvts`: Public APVTS with all 5 parameters already defined and working
+- `PluginProcessor::createEditor()`: Currently returns GenericAudioProcessorEditor — needs to return Number3Editor instead
 
 ### Established Patterns
 - APVTS parameters use ParameterID with version 1: FREQ, SPAN, QUALITY (float 0-1), MODE (choice: Crossover/Formant), OUTPUT (choice: LOW/CENTRE/HIGH/ALL)

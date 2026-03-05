@@ -1,4 +1,4 @@
-# Phase 3: Three Sisters Engine - Context
+# Phase 3: Number 3 Engine - Context
 
 **Gathered:** 2026-03-04
 **Status:** Ready for planning
@@ -14,13 +14,13 @@ Three-band filter engine with crossover and formant routing modes, FREQ/SPAN/QUA
 ## Implementation Decisions
 
 ### Hardware Fidelity
-- "Inspired by" Three Sisters — use as starting point, optimize for plugin context
+- "Inspired by" Number 3 — use as starting point, optimize for plugin context
 - Clean digital approach — no analog artifact modeling (drift, noise, component variation)
 - The tanh saturation already in the SVF provides sufficient warmth and character
 
 ### Crossover Mode Topology
 - Serial filter chain: Input → LOW → residual → CENTRE → residual → HIGH
-- Classic Three Sisters routing — bands interact and color each other
+- Classic Number 3 routing — bands interact and color each other
 - Coloration at crossover points is acceptable — this is a creative filter, not a transparent crossover
 - Bands do NOT need to sum to flat/unity
 
@@ -60,7 +60,7 @@ Three-band filter engine with crossover and formant routing modes, FREQ/SPAN/QUA
 <specifics>
 ## Specific Ideas
 
-- Serial chain in crossover mode for the classic Three Sisters "vowel" coloring
+- Serial chain in crossover mode for the classic Number 3 "vowel" coloring
 - V/Oct FREQ mapping enables musical tuning of self-oscillating filters to pitch
 - Bipolar QUALITY matches the hardware concept — one knob controls the full character range
 
@@ -81,9 +81,9 @@ Three-band filter engine with crossover and formant routing modes, FREQ/SPAN/QUA
 - `FilterPairOutput` exposes both stage outputs for flexible routing
 
 ### Integration Points
-- New `ThreeSistersEngine` class will live in `src/dsp/` following existing header-only pattern
+- New `Number3Engine` class will live in `src/dsp/` following existing header-only pattern
 - Will compose three `FilterPair` instances (one per band)
-- `ThreeSistersProcessor` (src/PluginProcessor.h) is the future consumer (Phase 4)
+- `Number3Processor` (src/PluginProcessor.h) is the future consumer (Phase 4)
 - Test files go in `test/dsp/` following existing `SVFTests.cpp`, `FilterPairTests.cpp` pattern
 
 </code_context>
@@ -97,5 +97,5 @@ None — discussion stayed within phase scope
 
 ---
 
-*Phase: 03-three-sisters-engine*
+*Phase: 03-number-3-engine*
 *Context gathered: 2026-03-04*

@@ -7,10 +7,10 @@ tags: [juce, apvts, audio-processor, output-selector, dual-mono, crossfade]
 # Dependency graph
 requires:
   - phase: 03-engine
-    provides: "ThreeSistersEngine with crossover/formant modes, ParameterSmoother"
+    provides: "Number3Engine with crossover/formant modes, ParameterSmoother"
 provides:
   - "APVTS with 5 automatable parameters (FREQ, SPAN, QUALITY, MODE, OUTPUT)"
-  - "processBlock routing audio through dual-mono ThreeSistersEngine instances"
+  - "processBlock routing audio through dual-mono Number3Engine instances"
   - "Output selector with ~5ms crossfade between LOW/CENTRE/HIGH/ALL"
   - "State save/restore via APVTS XML serialization"
 affects: [05-ui, 04-02-state-persistence]
@@ -46,7 +46,7 @@ completed: 2026-03-04
 
 # Phase 4 Plan 1: JUCE Processor Integration Summary
 
-**APVTS with 5 parameters (FREQ/SPAN/QUALITY/MODE/OUTPUT), dual-mono ThreeSistersEngine routing, and click-free output selector crossfade**
+**APVTS with 5 parameters (FREQ/SPAN/QUALITY/MODE/OUTPUT), dual-mono Number3Engine routing, and click-free output selector crossfade**
 
 ## Performance
 
@@ -58,7 +58,7 @@ completed: 2026-03-04
 
 ## Accomplishments
 - APVTS exposes 5 automatable parameters with correct defaults (FREQ=0.5, SPAN=0.25, QUALITY=0.5, MODE=Crossover, OUTPUT=ALL)
-- processBlock routes stereo audio through dual-mono ThreeSistersEngine instances with per-sample processing
+- processBlock routes stereo audio through dual-mono Number3Engine instances with per-sample processing
 - Output selector switches between LOW/CENTRE/HIGH/ALL with ~5ms ParameterSmoother crossfade (no clicks)
 - ALL output is sum of low+centre+high without normalization (4-tap weighted mixing pattern)
 - Full test suite passes: 64 test cases, 421,249 assertions
@@ -94,7 +94,7 @@ None.
 None - no external service configuration required.
 
 ## Next Phase Readiness
-- Plugin processes audio through the Three Sisters engine with full parameter control
+- Plugin processes audio through the Number 3 engine with full parameter control
 - Ready for Plan 04-02 (state persistence, additional integration tests)
 - Ready for Phase 5 (UI): APVTS is public, editor can attach parameter attachments
 

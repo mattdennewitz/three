@@ -11,8 +11,8 @@
 - Short crossfade (~5ms) when switching between LOW/CENTRE/HIGH/ALL outputs to prevent clicks
 - Default output on load: ALL (user hears full filter character immediately)
 - Output selector is automatable -- exposed as a discrete APVTS parameter for DAW automation lanes
-- ALL output is simple sum (low + centre + high) -- authentic to hardware Three Sisters behavior, no normalization
-- Dual mono processing -- two independent ThreeSistersEngine instances, one per channel
+- ALL output is simple sum (low + centre + high) -- authentic to hardware Number 3 behavior, no normalization
+- Dual mono processing -- two independent Number3Engine instances, one per channel
 - Parameters are linked -- same FREQ/SPAN/QUALITY/MODE/OUTPUT values drive both engines
 - Reset all filter state on prepareToPlay (clean start, no artifacts from stale state at wrong sample rate)
 - Snap parameters to targets on prepareToPlay (no audible ramp from zero on first buffer)
@@ -20,7 +20,7 @@
 - FREQ default: mid-range (~1kHz) -- immediately audible on most material
 - SPAN default: moderate spread (~25%) -- three-band separation audible out of the box
 - QUALITY default: neutral center (no resonance, no notch) -- safe starting point
-- MODE default: crossover -- the classic Three Sisters topology
+- MODE default: crossover -- the classic Number 3 topology
 - Use JUCE AudioProcessorValueTreeState (APVTS) for automatic parameter management and serialization
 - Include version number in saved state for future-proofing (v2 can detect and migrate v1 presets)
 - Forward compatibility: ignore unknown parameters, load known ones, defaults for missing
@@ -49,7 +49,7 @@
 
 ## Summary
 
-This phase wires the completed ThreeSistersEngine into the JUCE AudioProcessor shell that already exists as a pass-through. The core work is: (1) creating an APVTS with 5 parameters (FREQ, SPAN, QUALITY, MODE, OUTPUT), (2) instantiating two ThreeSistersEngine instances for dual-mono stereo, (3) implementing a per-sample processBlock that reads parameters from atomic pointers and routes engine output through an output selector with crossfade, and (4) implementing state persistence via XML serialization.
+This phase wires the completed Number3Engine into the JUCE AudioProcessor shell that already exists as a pass-through. The core work is: (1) creating an APVTS with 5 parameters (FREQ, SPAN, QUALITY, MODE, OUTPUT), (2) instantiating two Number3Engine instances for dual-mono stereo, (3) implementing a per-sample processBlock that reads parameters from atomic pointers and routes engine output through an output selector with crossfade, and (4) implementing state persistence via XML serialization.
 
 A key finding is that DSP-15 (sample rate consistency) is largely already solved by the existing SVF implementation. The Cytomic TPT SVF uses `g = tan(pi * freq / fs)`, which is the bilinear transform pre-warping formula. This means the analog prototype frequency response is automatically mapped correctly to digital at any sample rate. The only action needed is calling `engine.prepare(sampleRate)` in prepareToPlay and resetting filter state -- both already specified in the locked decisions.
 
@@ -63,7 +63,7 @@ The APVTS parameter design should use normalized 0-1 ranges for FREQ, SPAN, and 
 | Library | Version | Purpose | Why Standard |
 |---------|---------|---------|--------------|
 | JUCE | 8.0.12 | AudioProcessor, APVTS, state persistence | Already in project as git submodule |
-| ThreeSistersEngine | local | DSP processing (Phase 2-3 output) | Project's own engine, fully tested |
+| Number3Engine | local | DSP processing (Phase 2-3 output) | Project's own engine, fully tested |
 | Catch2 | 3.7.1 | Unit testing | Already in project via FetchContent |
 
 ### Supporting
@@ -91,7 +91,7 @@ src/
   PluginEditor.h          # Unchanged (Phase 5 scope)
   PluginEditor.cpp        # Unchanged (Phase 5 scope)
   dsp/
-    ThreeSistersEngine.h  # Unchanged from Phase 3
+    Number3Engine.h  # Unchanged from Phase 3
     SVF.h                 # Unchanged from Phase 2
     ParameterSmoother.h   # Unchanged from Phase 2
     FilterPair.h          # Unchanged from Phase 2
@@ -282,10 +282,10 @@ void setStateInformation(const void* data, int sizeInBytes) override
 ```cpp
 // Source: JUCE 8.0.12 AudioProcessorValueTreeState API
 // PluginProcessor.h
-class ThreeSistersProcessor : public juce::AudioProcessor
+class Number3Processor : public juce::AudioProcessor
 {
 public:
-    ThreeSistersProcessor();
+    Number3Processor();
     // ... overrides ...
 
     juce::AudioProcessorValueTreeState apvts;
@@ -293,7 +293,7 @@ public:
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
-    dsp::ThreeSistersEngine engines[2];  // dual mono (L, R)
+    dsp::Number3Engine engines[2];  // dual mono (L, R)
 
     // Cached atomic pointers -- set once in constructor, read in processBlock
     std::atomic<float>* freqParam    = nullptr;
@@ -306,13 +306,13 @@ private:
     dsp::ParameterSmoother outputGain[2][4];  // [channel][LOW/CENTRE/HIGH/ALL]
     int previousOutput = 3;  // Track for change detection
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ThreeSistersProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Number3Processor)
 };
 ```
 
 ### prepareToPlay Implementation
 ```cpp
-void ThreeSistersProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
+void Number3Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
     juce::ignoreUnused(samplesPerBlock);
 
@@ -353,7 +353,7 @@ void ThreeSistersProcessor::prepareToPlay(double sampleRate, int samplesPerBlock
 
 ### processBlock Core Loop
 ```cpp
-void ThreeSistersProcessor::processBlock(juce::AudioBuffer<float>& buffer,
+void Number3Processor::processBlock(juce::AudioBuffer<float>& buffer,
                                           juce::MidiBuffer& midiMessages)
 {
     juce::ScopedNoDenormals noDenormals;
@@ -402,7 +402,7 @@ void ThreeSistersProcessor::processBlock(juce::AudioBuffer<float>& buffer,
 
 ### State Persistence
 ```cpp
-void ThreeSistersProcessor::getStateInformation(juce::MemoryBlock& destData)
+void Number3Processor::getStateInformation(juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
@@ -410,7 +410,7 @@ void ThreeSistersProcessor::getStateInformation(juce::MemoryBlock& destData)
     copyXmlToBinary(*xml, destData);
 }
 
-void ThreeSistersProcessor::setStateInformation(const void* data, int sizeInBytes)
+void Number3Processor::setStateInformation(const void* data, int sizeInBytes)
 {
     std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, sizeInBytes));
     if (xml != nullptr && xml->hasTagName(apvts.state.getType()))
@@ -456,7 +456,7 @@ void ThreeSistersProcessor::setStateInformation(const void* data, int sizeInByte
 - [JUCE official APVTS tutorial](https://juce.com/tutorials/tutorial_audio_processor_value_tree_state/) - Parameter layout, state persistence patterns, processBlock integration
 - [JUCE AudioParameterChoice class reference](https://docs.juce.com/master/classAudioParameterChoice.html) - Constructor signatures, discrete parameter handling
 - [JUCE AudioParameterFloat class reference](https://docs.juce.com/master/classAudioParameterFloat.html) - NormalisableRange constructors
-- Project source: `src/dsp/ThreeSistersEngine.h` - Engine API (prepare, setFreq, setSpan, setQuality, setMode, process, reset, snapParameters)
+- Project source: `src/dsp/Number3Engine.h` - Engine API (prepare, setFreq, setSpan, setQuality, setMode, process, reset, snapParameters)
 - Project source: `src/dsp/SVF.h` - TPT implementation with `g = tan(pi * freq / fs)` confirming automatic frequency pre-warping
 - Project source: `src/PluginProcessor.h/.cpp` - Current pass-through shell to be modified
 - Project source: `src/dsp/ParameterSmoother.h` - Reusable smoother for output crossfade

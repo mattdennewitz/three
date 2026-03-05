@@ -6,7 +6,7 @@
 
 ## Summary
 
-This phase implements the foundational DSP building blocks for the Three Sisters plugin: a TPT (topology-preserving transform) state-variable filter based on Andrew Simper's Cytomic equations, with tanh saturation at integrator outputs for analog warmth and self-oscillation limiting, a cascaded filter pair for 4-pole (24dB/oct) response, and exponential parameter smoothing. All code is JUCE-free and header-only for unit testability and inlining on hot paths.
+This phase implements the foundational DSP building blocks for the Number 3 plugin: a TPT (topology-preserving transform) state-variable filter based on Andrew Simper's Cytomic equations, with tanh saturation at integrator outputs for analog warmth and self-oscillation limiting, a cascaded filter pair for 4-pole (24dB/oct) response, and exponential parameter smoothing. All code is JUCE-free and header-only for unit testability and inlining on hot paths.
 
 The Cytomic SVF form is the industry standard for virtual analog filter implementation. The equations are well-documented, publicly available, and proven in production audio software. The key technical challenges are: (1) placing tanh saturation correctly at integrator state updates without breaking the TPT zero-delay feedback structure, (2) achieving clean self-oscillation via saturation-based amplitude limiting rather than explicit gain normalization, and (3) verifying frequency response slopes and self-oscillation behavior through automated tests using impulse response analysis and steady-state waveform measurement.
 
@@ -22,10 +22,10 @@ The Cytomic SVF form is the industry standard for virtual analog filter implemen
 - SVF accepts frequency in Hz + sample rate; converts to TPT coefficient `g` internally
 - tanh saturation applied at integrator outputs (s1, s2) -- matches OTA integrator behavior in original hardware
 - Subtle warmth: unity gain scaling so signals below ~0.5 pass nearly linear, soft clipping only on peaks
-- Fixed saturation curve -- not parameterized (no drive knob). Tuned to Three Sisters character
+- Fixed saturation curve -- not parameterized (no drive knob). Tuned to Number 3 character
 - Use `std::tanh` -- accurate, well-optimized on modern CPUs. Profile later, swap to approximation only if bottleneck
 - Amplitude limited by integrator saturation (tanh naturally compresses growing signal) -- no explicit gain normalization
-- Input signal modulates the oscillating filter (AM, frequency pulling) -- classic Three Sisters interaction
+- Input signal modulates the oscillating filter (AM, frequency pulling) -- classic Number 3 interaction
 - Exponential Q-to-resonance mapping for fine control near self-oscillation threshold
 - Frequency range: 20 Hz -- 20 kHz (full audible range; oversampling refines high end in Phase 5)
 - DSP classes in `src/dsp/` subdirectory, separate from JUCE plugin code
@@ -54,7 +54,7 @@ None -- discussion stayed within phase scope
 | DSP-10 | Self-oscillation produces clean sine waves at cutoff frequencies (tanh saturation in feedback path) | tanh at integrator state updates (`ic1eq`, `ic2eq`) naturally limits amplitude growth. When Q exceeds critical damping threshold, the filter oscillates with amplitude bounded by tanh compression. No explicit gain normalization needed. |
 | DSP-11 | Per-sample exponential parameter smoothing on all knob parameters (~5-10ms time constant) | One-pole exponential smoother: `z = z + alpha * (target - z)` where `alpha = 1 - exp(-2*pi / (timeMs * 0.001 * sampleRate))`. Separate ParameterSmoother utility class. |
 | DSP-12 | Denormal protection via ScopedNoDenormals in processBlock | JUCE `ScopedNoDenormals` already used in processBlock (Phase 1). Sets FTZ+DAZ bits in MXCSR register. DSP code itself needs no additional protection -- the CPU-level flush handles denormals transparently for all downstream math. |
-| DSP-13 | Soft saturation (tanh) at SVF integrator outputs for analog-style gain staging | Apply `std::tanh()` to `ic1eq` and `ic2eq` after each state update. This models OTA integrator compression in the Three Sisters hardware. Signals below ~0.5 pass nearly linearly; peaks are soft-clipped. |
+| DSP-13 | Soft saturation (tanh) at SVF integrator outputs for analog-style gain staging | Apply `std::tanh()` to `ic1eq` and `ic2eq` after each state update. This models OTA integrator compression in the Number 3 hardware. Signals below ~0.5 pass nearly linearly; peaks are soft-clipped. |
 </phase_requirements>
 
 ## Standard Stack
@@ -80,7 +80,7 @@ None -- discussion stayed within phase scope
 |------------|-----------|----------|
 | `std::tanh` | Fast tanh approx `x / (1 + abs(x))` or Pade approximant | ~3-5x faster but less accurate near saturation knee; user explicitly deferred this optimization |
 | Header-only SVF | Separate .cpp compilation | Loses guaranteed inlining on per-sample hot path; user chose header-only |
-| JUCE dsp::StateVariableTPTFilter | Custom implementation | JUCE version doesn't support tanh saturation or multi-output struct return; custom needed for Three Sisters character |
+| JUCE dsp::StateVariableTPTFilter | Custom implementation | JUCE version doesn't support tanh saturation or multi-output struct return; custom needed for Number 3 character |
 
 ## Architecture Patterns
 
@@ -160,7 +160,7 @@ FilterOutput process(float v0) {
 ### Pattern 2: Cascaded FilterPair for 4-Pole Response
 
 **What:** Two SVF instances in series, encapsulated in a single class
-**When to use:** When 24dB/oct slope is needed (Three Sisters uses cascaded pairs per filter band)
+**When to use:** When 24dB/oct slope is needed (Number 3 uses cascaded pairs per filter band)
 
 ```cpp
 class FilterPair {
@@ -226,7 +226,7 @@ public:
 ### Anti-Patterns to Avoid
 
 - **Computing coefficients per-sample when parameters haven't changed:** The `g`, `k`, `a1`, `a2`, `a3` coefficients only need recomputation when frequency or Q actually changes. Use the smoother's `isSmoothing()` to gate coefficient updates.
-- **Applying saturation to filter outputs instead of integrator states:** The Three Sisters character comes from OTA integrators saturating internally, not from output clipping. Saturation must be at `ic1eq`/`ic2eq` state updates.
+- **Applying saturation to filter outputs instead of integrator states:** The Number 3 character comes from OTA integrators saturating internally, not from output clipping. Saturation must be at `ic1eq`/`ic2eq` state updates.
 - **Using double precision for per-sample processing:** The plugin processes `float` (32-bit) audio. Using `double` in the hot path wastes cache bandwidth and SIMD width. Coefficient computation can use double if needed, but per-sample math should be float.
 - **Recalculating `tan()` per sample:** `std::tan` is expensive. Only call it when the smoothed frequency value actually changes (which during smoothing is every sample -- but once converged, skip it).
 
@@ -270,7 +270,7 @@ public:
 ### Pitfall 5: Cascaded Stages Amplifying Resonance Artifacts
 **What goes wrong:** Two cascaded SVFs with the same Q create a sharper resonance peak than expected, because each stage contributes its own resonance. At high Q, the combined resonance can exceed the tanh saturation range, causing distortion or instability.
 **Why it happens:** Two second-order sections in series multiply their resonance effects. A Q of 10 per stage gives an effective sharpness much higher than Q=10 for a single 4th-order design.
-**How to avoid:** Consider applying a Q scaling factor for the cascaded pair. One common approach: use `Q_per_stage = sqrt(Q_desired)` so the combined response approximates a 4th-order Butterworth at Q=0.707. However, for the Three Sisters character with its musical resonance, the user may prefer identical Q on both stages. This is a tuning decision -- start with same-Q and adjust if self-oscillation becomes uncontrollable.
+**How to avoid:** Consider applying a Q scaling factor for the cascaded pair. One common approach: use `Q_per_stage = sqrt(Q_desired)` so the combined response approximates a 4th-order Butterworth at Q=0.707. However, for the Number 3 character with its musical resonance, the user may prefer identical Q on both stages. This is a tuning decision -- start with same-Q and adjust if self-oscillation becomes uncontrollable.
 **Warning signs:** Cascaded filter has much more ringing than expected at moderate Q values.
 
 ## Code Examples
@@ -501,9 +501,9 @@ TEST_CASE("No CPU spike processing silence after signal", "[svf][denormals]") {
 ## Open Questions
 
 1. **Q scaling for cascaded stages**
-   - What we know: Two cascaded SVFs with identical Q produce a sharper combined resonance than a single 4th-order filter at that Q. The Three Sisters hardware uses two OTA SVFs in series per band.
+   - What we know: Two cascaded SVFs with identical Q produce a sharper combined resonance than a single 4th-order filter at that Q. The Number 3 hardware uses two OTA SVFs in series per band.
    - What's unclear: Whether the hardware applies the same Q to both stages, or whether it scales Q between stages. This affects how resonance/self-oscillation behaves in the 4-pole configuration.
-   - Recommendation: Start with identical Q on both stages (matching the simplest hardware interpretation). Compare against actual Three Sisters hardware. If cascaded self-oscillation is too aggressive, try `Q_per_stage = sqrt(Q_overall)` as a Butterworth-like scaling.
+   - Recommendation: Start with identical Q on both stages (matching the simplest hardware interpretation). Compare against actual Number 3 hardware. If cascaded self-oscillation is too aggressive, try `Q_per_stage = sqrt(Q_overall)` as a Butterworth-like scaling.
 
 2. **FilterPair output struct design for Phase 3 flexibility**
    - What we know: Phase 3 needs different cascade taps for different modes (LP->LP for lowpass, HP->HP for highpass, HP->LP or individual stage outputs for bandpass/formant).
@@ -520,7 +520,7 @@ TEST_CASE("No CPU spike processing silence after signal", "[svf][denormals]") {
 ### Primary (HIGH confidence)
 - [Cytomic Technical Papers](https://cytomic.com/technical-papers/) - SvfLinearTrapOptimised2.pdf: complete TPT SVF equations (public domain, Andrew Simper)
 - [Cytomic SVF C++ implementation (GitHub Gist)](https://gist.github.com/hollance/2891d89c57adc71d9560bcf0e1e55c4b) - Complete working C++ port of the Cytomic equations with coefficient computation, per-sample processing, and all filter types
-- [Mannequins Three Sisters Technical Maps](https://github.com/whimsicalraps/Mannequins-Technical-Maps/blob/main/three-sisters/three-sisters.md) - Official hardware documentation: cascade topology, crossover/formant modes, FREQ/SPAN/QUALITY behavior
+- [Mannequins Number 3 Technical Maps](https://github.com/whimsicalraps/Mannequins-Technical-Maps/blob/main/number-3/number-3.md) - Official hardware documentation: cascade topology, crossover/formant modes, FREQ/SPAN/QUALITY behavior
 - [musicdsp.org: 1-pole LPF for smooth parameter changes](https://www.musicdsp.org/en/latest/Filters/257-1-pole-lpf-for-smooth-parameter-changes.html) - Standard exponential smoother formula with sample-rate-compensated coefficient
 - [JUCE ScopedNoDenormals documentation](https://docs.juce.com/master/classScopedNoDenormals.html) - RAII denormal protection using FTZ+DAZ CPU flags
 

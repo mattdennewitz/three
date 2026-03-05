@@ -1,11 +1,11 @@
-// Custom LookAndFeel for Three Sisters plugin
+// Custom LookAndFeel for Number 3 plugin
 // Flat-arc rotary knobs with warm amber accent on dark background
 // Consistent button styling for all selector groups
 #pragma once
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-class ThreeSistersLookAndFeel : public juce::LookAndFeel_V4
+class Number3LookAndFeel : public juce::LookAndFeel_V4
 {
 public:
     // Colour palette
@@ -16,7 +16,7 @@ public:
     static constexpr juce::uint32 kButtonInactive  = 0xff2a2a3e;
     static constexpr juce::uint32 kButtonHover     = 0xff3a3a4e;
 
-    ThreeSistersLookAndFeel()
+    Number3LookAndFeel()
     {
         setColour(juce::Label::textColourId, juce::Colour(kTextLight));
     }

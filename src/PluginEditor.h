@@ -1,14 +1,14 @@
 #pragma once
 #include "PluginProcessor.h"
-#include "ui/ThreeSistersLookAndFeel.h"
+#include "ui/Number3LookAndFeel.h"
 #include "ui/FrequencyResponseDisplay.h"
 
-class ThreeSistersEditor : public juce::AudioProcessorEditor,
+class Number3Editor : public juce::AudioProcessorEditor,
                             public juce::AudioProcessorValueTreeState::Listener
 {
 public:
-    explicit ThreeSistersEditor(ThreeSistersProcessor&);
-    ~ThreeSistersEditor() override;
+    explicit Number3Editor(Number3Processor&);
+    ~Number3Editor() override;
 
     void paint(juce::Graphics&) override;
     void resized() override;
@@ -17,9 +17,9 @@ public:
     void parameterChanged(const juce::String& parameterID, float newValue) override;
 
 private:
-    ThreeSistersProcessor& processorRef;
+    Number3Processor& processorRef;
 
-    ThreeSistersLookAndFeel lookAndFeel;
+    Number3LookAndFeel lookAndFeel;
     FrequencyResponseDisplay frequencyResponse;
 
     // Knobs
@@ -43,5 +43,5 @@ private:
     // Helper to set button toggle states from APVTS value
     void updateButtonStates();
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ThreeSistersEditor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Number3Editor)
 };

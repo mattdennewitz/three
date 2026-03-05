@@ -1,4 +1,4 @@
-// Frequency response display for Three Sisters plugin
+// Frequency response display for Number 3 plugin
 // Computes and draws SVF magnitude response curves for three filter bands
 // Updates on parameter change via APVTS Listener (no timer-based polling)
 #pragma once
@@ -22,7 +22,7 @@ public:
     static constexpr juce::uint32 kBandHigh    = 0xffff6b6b;  // warm rose
     static constexpr juce::uint32 kDisplayBg   = 0xff121224;
 
-    // Parameter mapping constants (must match ThreeSistersEngine)
+    // Parameter mapping constants (must match Number3Engine)
     static constexpr float kMinFreq = 20.0f;
     static constexpr float kNumOctaves = 9.96578f;
     static constexpr float kMaxSpanOctaves = 4.0f;

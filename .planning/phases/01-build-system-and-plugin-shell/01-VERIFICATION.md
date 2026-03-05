@@ -6,7 +6,7 @@ score: 7/8 must-haves verified (1 requires human)
 re_verification: false
 gaps: []
 human_verification:
-  - test: "Open Ableton Live, rescan plugins, insert Three Sisters on an audio track, play audio through it, then bypass — sound must be identical bypassed vs active"
+  - test: "Open Ableton Live, rescan plugins, insert Number 3 on an audio track, play audio through it, then bypass — sound must be identical bypassed vs active"
     expected: "Plugin appears in browser, loads without errors, audio passes through unmodified (no gain change, no tonal change), zero latency displayed in plugin info"
     why_human: "DAW-side plugin scanning, loading, and audio pass-through cannot be verified from the filesystem or terminal; requires DAW to actually load and route audio through the plugin"
   - test: "With plugin loaded on a track, check Ableton's plugin info panel (wrench icon) for latency value"
@@ -28,8 +28,8 @@ human_verification:
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
 | 1 | Running `make` builds the plugin from scratch with no manual steps | VERIFIED | Makefile exists with `all: build-plugin` default; configures CMake with `-G Ninja`, builds, and COPY_PLUGIN_AFTER_BUILD handles install automatically. Three task commits (e7901dc, b55329b, 3158375) confirm it ran and succeeded. |
-| 2 | The built VST3 plugin appears in Ableton Live's plugin list and can be inserted on a track without errors | NEEDS HUMAN | `Three Sisters.vst3` exists at `~/Library/Audio/Plug-Ins/VST3/` with valid bundle structure (MacOS/, Resources/, Info.plist, _CodeSignature). Ad-hoc codesigning confirmed via `codesign -v`. Actual Ableton load must be human-verified. |
-| 3 | The built AU plugin passes `auval -a` validation | VERIFIED | `Three Sisters.component` exists at `~/Library/Audio/Plug-Ins/Components/`. SUMMARY-02 documents auval passing all sample rates (11025-192000 Hz), stereo [2,2] confirmed. `make validate` target wired to `auval -v aufx Ts3s MnAu`. Plugin codes match between CMakeLists.txt (PLUGIN_CODE Ts3s, PLUGIN_MANUFACTURER_CODE MnAu) and Makefile (PLUGIN_AU_CODE Ts3s, PLUGIN_MFR_CODE MnAu). Human checkpoint in 01-02-PLAN.md was marked approved. |
+| 2 | The built VST3 plugin appears in Ableton Live's plugin list and can be inserted on a track without errors | NEEDS HUMAN | `Number 3.vst3` exists at `~/Library/Audio/Plug-Ins/VST3/` with valid bundle structure (MacOS/, Resources/, Info.plist, _CodeSignature). Ad-hoc codesigning confirmed via `codesign -v`. Actual Ableton load must be human-verified. |
+| 3 | The built AU plugin passes `auval -a` validation | VERIFIED | `Number 3.component` exists at `~/Library/Audio/Plug-Ins/Components/`. SUMMARY-02 documents auval passing all sample rates (11025-192000 Hz), stereo [2,2] confirmed. `make validate` target wired to `auval -v aufx Ts3s MnAu`. Plugin codes match between CMakeLists.txt (PLUGIN_CODE Ts3s, PLUGIN_MANUFACTURER_CODE MnAu) and Makefile (PLUGIN_AU_CODE Ts3s, PLUGIN_MFR_CODE MnAu). Human checkpoint in 01-02-PLAN.md was marked approved. |
 | 4 | Audio passes through the plugin unmodified (stereo in, stereo out, no gain change, no artifacts) | NEEDS HUMAN | processBlock is a genuine pass-through: ScopedNoDenormals first, then only clears extra output channels if input count < output count (stereo-stereo means this loop never runs). No processing applied. isBusesLayoutSupported enforces stereo-only. Human DAW test needed for final confirmation. |
 | 5 | The plugin reports zero samples latency to the host | VERIFIED (automated) | `getLatencySamples()` is NOT overridden in PluginProcessor.h or PluginProcessor.cpp -- JUCE's default implementation returns 0. Catch2 test `REQUIRE(processor.getLatencySamples() == 0)` confirms this at compile/test time. auval output confirms "0 samples" per SUMMARY-02. |
 
@@ -43,10 +43,10 @@ human_verification:
 | `CMakeLists.txt` | JUCE plugin target with VST3+AU+Standalone | Yes | Yes -- 86 lines, `juce_add_plugin`, Catch2 FetchContent, test target | Yes -- `add_subdirectory(lib/JUCE)`, `target_sources`, `COPY_PLUGIN_AFTER_BUILD TRUE` | VERIFIED |
 | `Makefile` | User-facing build wrapper with all targets | Yes | Yes -- 64 lines, all required targets present | Yes -- `cmake -B build -G Ninja`, `auval`, `ctest` | VERIFIED |
 | `src/PluginProcessor.cpp` | Pass-through AudioProcessor with stereo I/O | Yes | Yes -- stereo BusesProperties, processBlock, isBusesLayoutSupported, createPluginFilter | Yes -- linked via target_sources in CMakeLists.txt | VERIFIED |
-| `src/PluginProcessor.h` | AudioProcessor subclass declaration | Yes | Yes -- ThreeSistersProcessor, all JUCE overrides declared, JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR | Yes -- included by PluginProcessor.cpp and PluginEditor.h | VERIFIED |
-| `src/PluginEditor.h` | Minimal editor declaration | Yes | Yes -- ThreeSistersEditor, paint/resized declared, processorRef member | Yes -- included by PluginEditor.cpp, createEditor() returns ThreeSistersEditor | VERIFIED |
-| `src/PluginEditor.cpp` | Placeholder editor with title text | Yes | Yes -- setSize(400,300), paint() draws "Three Sisters" centered on darkgrey | Yes -- compiled into plugin target and test target | VERIFIED |
-| `test/PluginTests.cpp` | Catch2 smoke tests for processor | Yes | Yes -- 4 TEST_CASEs: instantiation, stereo layout, zero latency, zero tail | Yes -- compiled by ThreeSistersTests target, registered with CTest | VERIFIED |
+| `src/PluginProcessor.h` | AudioProcessor subclass declaration | Yes | Yes -- Number3Processor, all JUCE overrides declared, JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR | Yes -- included by PluginProcessor.cpp and PluginEditor.h | VERIFIED |
+| `src/PluginEditor.h` | Minimal editor declaration | Yes | Yes -- Number3Editor, paint/resized declared, processorRef member | Yes -- included by PluginEditor.cpp, createEditor() returns Number3Editor | VERIFIED |
+| `src/PluginEditor.cpp` | Placeholder editor with title text | Yes | Yes -- setSize(400,300), paint() draws "Number 3" centered on darkgrey | Yes -- compiled into plugin target and test target | VERIFIED |
+| `test/PluginTests.cpp` | Catch2 smoke tests for processor | Yes | Yes -- 4 TEST_CASEs: instantiation, stereo layout, zero latency, zero tail | Yes -- compiled by Number3Tests target, registered with CTest | VERIFIED |
 | `.gitmodules` | JUCE submodule reference | Yes | Yes -- path = lib/JUCE, url = github.com/juce-framework/JUCE.git | Yes -- lib/JUCE/ populated at commit 29396c22c9 (JUCE 8.0.12) | VERIFIED |
 
 **Artifact score:** 8/8 artifacts verified
@@ -56,12 +56,12 @@ human_verification:
 | From | To | Via | Status | Details |
 |------|----|-----|--------|---------|
 | CMakeLists.txt | lib/JUCE/CMakeLists.txt | `add_subdirectory(lib/JUCE)` | WIRED | Line 8: `add_subdirectory(lib/JUCE)` -- JUCE submodule at 8.0.12 (commit 29396c22c9), CMakeLists.txt present |
-| CMakeLists.txt | src/PluginProcessor.cpp | `target_sources` | WIRED | Lines 26-29: `target_sources(ThreeSisters PRIVATE src/PluginProcessor.cpp src/PluginEditor.cpp)` |
+| CMakeLists.txt | src/PluginProcessor.cpp | `target_sources` | WIRED | Lines 26-29: `target_sources(Number3 PRIVATE src/PluginProcessor.cpp src/PluginEditor.cpp)` |
 | Makefile | CMakeLists.txt | `cmake -B build` | WIRED | Line 24: `cmake -B $(BUILD_DIR) -G Ninja -DCMAKE_BUILD_TYPE=$(BUILD_TYPE)` |
 | src/PluginProcessor.cpp | juce::AudioChannelSet::stereo() | BusesProperties in constructor | WIRED | Lines 6-7: `.withInput("Input", juce::AudioChannelSet::stereo(), true).withOutput("Output", juce::AudioChannelSet::stereo(), true)` |
 | CMakeLists.txt | ~/Library/Audio/Plug-Ins/ | `COPY_PLUGIN_AFTER_BUILD TRUE` | WIRED | Line 21: `COPY_PLUGIN_AFTER_BUILD TRUE` -- both bundles confirmed installed at expected paths |
-| auval -v aufx Ts3s MnAu | Three Sisters.component | AU validation protocol | WIRED | Plugin codes match: CMakeLists.txt PLUGIN_CODE=Ts3s, PLUGIN_MANUFACTURER_CODE=MnAu; Makefile PLUGIN_AU_CODE=Ts3s, PLUGIN_MFR_CODE=MnAu; auval command matches exactly |
-| Ableton Live plugin scanner | Three Sisters.vst3 | VST3 bundle in ~/Library/Audio/Plug-Ins/VST3/ | NEEDS HUMAN | Bundle exists with correct structure, ad-hoc signed; DAW load requires human |
+| auval -v aufx Ts3s MnAu | Number 3.component | AU validation protocol | WIRED | Plugin codes match: CMakeLists.txt PLUGIN_CODE=Ts3s, PLUGIN_MANUFACTURER_CODE=MnAu; Makefile PLUGIN_AU_CODE=Ts3s, PLUGIN_MFR_CODE=MnAu; auval command matches exactly |
+| Ableton Live plugin scanner | Number 3.vst3 | VST3 bundle in ~/Library/Audio/Plug-Ins/VST3/ | NEEDS HUMAN | Bundle exists with correct structure, ad-hoc signed; DAW load requires human |
 
 **Key link score:** 6/7 wired (1 requires human DAW verification)
 
@@ -84,7 +84,7 @@ human_verification:
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
 | src/PluginProcessor.cpp | 21 | `getProgramName(int) { return {}; }` | Info | Intentional -- JUCE single-program convention; `{}` is an empty juce::String, not an empty struct. Correct implementation. |
-| src/PluginEditor.cpp | 16 | "Three Sisters" title in a plain grey box | Info | Intentional placeholder editor -- Phase 1 goal is build pipeline, not UI. Phase 5 plan replaces this with full controls. |
+| src/PluginEditor.cpp | 16 | "Number 3" title in a plain grey box | Info | Intentional placeholder editor -- Phase 1 goal is build pipeline, not UI. Phase 5 plan replaces this with full controls. |
 
 No blockers or warnings found. Both items are intentional and correct.
 
@@ -92,15 +92,15 @@ No blockers or warnings found. Both items are intentional and correct.
 
 #### 1. Plugin Load in Ableton Live (VST3 and AU)
 
-**Test:** Open Ableton Live. In Preferences > Plug-Ins, click Rescan (hold Option for deep rescan if needed). Navigate to Audio Effects in the browser and locate "Three Sisters" under Manifold Audio. Drag it onto an audio or return track.
+**Test:** Open Ableton Live. In Preferences > Plug-Ins, click Rescan (hold Option for deep rescan if needed). Navigate to Audio Effects in the browser and locate "Number 3" under Die stille Erde. Drag it onto an audio or return track.
 
-**Expected:** Plugin window opens showing a dark grey background with "Three Sisters" text centered. No error dialogs, no crash, no missing binary messages. Try both VST3 and AU formats if both are available in Ableton's browser.
+**Expected:** Plugin window opens showing a dark grey background with "Number 3" text centered. No error dialogs, no crash, no missing binary messages. Try both VST3 and AU formats if both are available in Ableton's browser.
 
 **Why human:** Plugin browser scanning, bundle validation by the DAW's plugin host, and actual process loading cannot be verified from the terminal. The filesystem artifacts are correct, but the DAW host must exercise the full AU/VST3 loading protocol.
 
 #### 2. Audio Pass-Through Verification
 
-**Test:** With Three Sisters inserted on a track playing audio: (a) note the sound while plugin is active, (b) click the plugin's bypass button (power icon on the Ableton device), (c) compare the sound active vs bypassed.
+**Test:** With Number 3 inserted on a track playing audio: (a) note the sound while plugin is active, (b) click the plugin's bypass button (power icon on the Ableton device), (c) compare the sound active vs bypassed.
 
 **Expected:** Sound is identical when active vs bypassed. No volume change, no tonal change, no artifacts, no clicks. The plugin is silent (no DSP processing applied).
 
@@ -108,7 +108,7 @@ No blockers or warnings found. Both items are intentional and correct.
 
 #### 3. Latency Readout in DAW
 
-**Test:** Click the wrench/info icon on the Three Sisters device in Ableton. Check the reported latency value.
+**Test:** Click the wrench/info icon on the Number 3 device in Ableton. Check the reported latency value.
 
 **Expected:** 0 samples reported.
 
@@ -130,16 +130,16 @@ The SUMMARY-02 documents that a human checkpoint was completed during plan execu
 
 - `CMakeLists.txt`: 86 lines, `juce_add_plugin` with all required parameters, Catch2 FetchContent, test target with correct compile definitions
 - `Makefile`: 64 lines, all 7 targets (all/release/clean/validate/test/install/uninstall), check-tools prerequisite chain
-- `src/PluginProcessor.h`: 37 lines, ThreeSistersProcessor class, full AudioProcessor override declarations, JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR
+- `src/PluginProcessor.h`: 37 lines, Number3Processor class, full AudioProcessor override declarations, JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR
 - `src/PluginProcessor.cpp`: 75 lines, stereo BusesProperties, genuine pass-through processBlock, isBusesLayoutSupported stereo enforcement, createPluginFilter factory
-- `src/PluginEditor.h`: 16 lines, ThreeSistersEditor with paint/resized overrides, processorRef member
-- `src/PluginEditor.cpp`: 19 lines, setSize(400,300), "Three Sisters" centered on darkgrey
+- `src/PluginEditor.h`: 16 lines, Number3Editor with paint/resized overrides, processorRef member
+- `src/PluginEditor.cpp`: 19 lines, setSize(400,300), "Number 3" centered on darkgrey
 - `test/PluginTests.cpp`: 24 lines, 4 TEST_CASEs with REQUIRE assertions
 - `.gitmodules`: JUCE submodule at lib/JUCE
 - `lib/JUCE/`: populated, git describe --tags = 8.0.12
-- `~/Library/Audio/Plug-Ins/VST3/Three Sisters.vst3`: exists, MacOS binary present, codesign -v passes
-- `~/Library/Audio/Plug-Ins/Components/Three Sisters.component`: exists, MacOS binary present, codesign -v passes
-- `build/ThreeSistersTests`: Mach-O 64-bit executable arm64 (test binary compiled)
+- `~/Library/Audio/Plug-Ins/VST3/Number 3.vst3`: exists, MacOS binary present, codesign -v passes
+- `~/Library/Audio/Plug-Ins/Components/Number 3.component`: exists, MacOS binary present, codesign -v passes
+- `build/Number3Tests`: Mach-O 64-bit executable arm64 (test binary compiled)
 - Commits e7901dc, b55329b, 3158375 all verified in git log
 - No TODO/FIXME/HACK/PLACEHOLDER patterns found in any source file
 - No empty return stubs in processBlock or other critical paths

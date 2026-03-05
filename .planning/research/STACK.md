@@ -1,6 +1,6 @@
 # Technology Stack
 
-**Project:** Three Sisters (Eurorack filter emulation plugin)
+**Project:** Number 3 (Eurorack filter emulation plugin)
 **Researched:** 2026-03-03
 
 ## Recommended Stack
@@ -24,8 +24,8 @@
 
 | Technology | Version | Purpose | Why | Confidence |
 |------------|---------|---------|-----|------------|
-| juce_dsp module | (bundled with JUCE 8) | DSP building blocks | Provides `dsp::StateVariableTPTFilter` — a topology-preserving-transform state variable filter with lowpass, bandpass, highpass modes at 12dB/oct. This is the exact filter topology Three Sisters uses. Also provides `dsp::ProcessorChain`, `dsp::DryWetMixer`, oversampling, and SIMD utilities. | HIGH — verified via module header |
-| Custom SVF implementation | — | Extended SVF with self-oscillation + dual-Q behavior | JUCE's built-in `StateVariableTPTFilter` handles basic SVF but the Three Sisters requires: (1) cascaded SVFs for 24dB/oct in crossover mode, (2) self-oscillation at high resonance, (3) bidirectional Q behavior (resonance vs complementary). The built-in filter will serve as a reference/starting point but a custom implementation is needed. | HIGH — architectural requirement |
+| juce_dsp module | (bundled with JUCE 8) | DSP building blocks | Provides `dsp::StateVariableTPTFilter` — a topology-preserving-transform state variable filter with lowpass, bandpass, highpass modes at 12dB/oct. This is the exact filter topology Number 3 uses. Also provides `dsp::ProcessorChain`, `dsp::DryWetMixer`, oversampling, and SIMD utilities. | HIGH — verified via module header |
+| Custom SVF implementation | — | Extended SVF with self-oscillation + dual-Q behavior | JUCE's built-in `StateVariableTPTFilter` handles basic SVF but the Number 3 requires: (1) cascaded SVFs for 24dB/oct in crossover mode, (2) self-oscillation at high resonance, (3) bidirectional Q behavior (resonance vs complementary). The built-in filter will serve as a reference/starting point but a custom implementation is needed. | HIGH — architectural requirement |
 
 ### Testing
 
@@ -82,13 +82,13 @@ cd lib/JUCE && git checkout 8.0.12
 | Build system | CMake (via Makefile wrapper) | Raw Makefile | Building JUCE plugins without CMake requires manually compiling 50+ source files with correct flags, include paths, and framework linking. CMake's `juce_add_plugin()` handles all of this. A raw Makefile would be thousands of lines of unmaintainable build logic. |
 | C++ standard | C++17 | C++20 | No benefit for this project. C++20 modules not supported by JUCE. Concepts and ranges are unnecessary for DSP code. Stick with what JUCE targets. |
 | Testing | Catch2 v3 | GoogleTest | Both work fine. Catch2 is more common in the JUCE/audio community and has lighter integration (single header or FetchContent). GoogleTest is heavier and more enterprise-oriented. |
-| DSP | Custom SVF + juce_dsp reference | Pure juce_dsp | JUCE's StateVariableTPTFilter is single-stage 12dB/oct without self-oscillation control. Three Sisters needs cascaded filters, self-oscillation, and dual-Q. Must extend or rewrite. |
+| DSP | Custom SVF + juce_dsp reference | Pure juce_dsp | JUCE's StateVariableTPTFilter is single-stage 12dB/oct without self-oscillation control. Number 3 needs cascaded filters, self-oscillation, and dual-Q. Must extend or rewrite. |
 | JUCE integration | Git submodule | CPM / FetchContent | Submodule is simpler, works offline, version is explicit in git history. FetchContent/CPM download at configure time. |
 
 ## CMake Project Structure
 
 ```
-three-sisters/
+number-3/
   CMakeLists.txt          # Top-level: project, add_subdirectory(lib/JUCE), juce_add_plugin()
   Makefile                # Convenience: configure, build, clean, install targets
   lib/
@@ -97,7 +97,7 @@ three-sisters/
     PluginProcessor.h/cpp # AudioProcessor subclass
     PluginEditor.h/cpp    # AudioProcessorEditor subclass
     dsp/
-      ThreeSistersDSP.h/cpp  # Custom filter topology
+      Number3DSP.h/cpp  # Custom filter topology
       SVFFilter.h/cpp        # Custom state variable filter with self-oscillation
   test/
     CMakeLists.txt        # Test target using Catch2
@@ -109,7 +109,7 @@ three-sisters/
 
 ```cmake
 cmake_minimum_required(VERSION 3.22)
-project(ThreeSisters VERSION 1.0.0)
+project(Number3 VERSION 1.0.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -117,12 +117,12 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_subdirectory(lib/JUCE)
 
-juce_add_plugin(ThreeSisters
-    COMPANY_NAME "ThreeSisters"
+juce_add_plugin(Number3
+    COMPANY_NAME "Number3"
     PLUGIN_MANUFACTURER_CODE Trss
     PLUGIN_CODE Ts3s
     FORMATS VST3 AU Standalone
-    PRODUCT_NAME "Three Sisters"
+    PRODUCT_NAME "Number 3"
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
@@ -130,21 +130,21 @@ juce_add_plugin(ThreeSisters
     COPY_PLUGIN_AFTER_BUILD TRUE
 )
 
-target_sources(ThreeSisters PRIVATE
+target_sources(Number3 PRIVATE
     src/PluginProcessor.cpp
     src/PluginEditor.cpp
-    src/dsp/ThreeSistersDSP.cpp
+    src/dsp/Number3DSP.cpp
     src/dsp/SVFFilter.cpp
 )
 
-target_compile_definitions(ThreeSisters PUBLIC
+target_compile_definitions(Number3 PUBLIC
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     DONT_SET_USING_JUCE_NAMESPACE=1
 )
 
-target_link_libraries(ThreeSisters
+target_link_libraries(Number3
     PRIVATE
         juce::juce_audio_processors
         juce::juce_audio_utils
@@ -181,7 +181,7 @@ clean:
 	rm -rf $(BUILD_DIR)
 
 install: build
-	@echo "Plugins built to $(BUILD_DIR)/ThreeSisters_artefacts/"
+	@echo "Plugins built to $(BUILD_DIR)/Number3_artefacts/"
 	@echo "VST3: ~/Library/Audio/Plug-Ins/VST3/"
 	@echo "AU:   ~/Library/Audio/Plug-Ins/Components/"
 ```
@@ -189,8 +189,8 @@ install: build
 ## macOS-Specific Notes
 
 ### Plugin Install Locations
-- **VST3:** `~/Library/Audio/Plug-Ins/VST3/ThreeSisters.vst3`
-- **AU:** `~/Library/Audio/Plug-Ins/Components/ThreeSisters.component`
+- **VST3:** `~/Library/Audio/Plug-Ins/VST3/Number3.vst3`
+- **AU:** `~/Library/Audio/Plug-Ins/Components/Number3.component`
 
 ### Code Signing
 - AU plugins MUST be signed to appear in Logic Pro and some Ableton configurations

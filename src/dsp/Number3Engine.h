@@ -19,7 +19,7 @@ struct EngineOutput {
     float all = 0.0f;  // low + centre + high
 };
 
-class ThreeSistersEngine {
+class Number3Engine {
 public:
     // V/Oct exponential mapping: 0..1 -> 20Hz..20kHz
     static constexpr float kMinFreq = 20.0f;

@@ -1,6 +1,6 @@
 #include "PluginEditor.h"
 
-ThreeSistersEditor::ThreeSistersEditor(ThreeSistersProcessor& p)
+Number3Editor::Number3Editor(Number3Processor& p)
     : AudioProcessorEditor(&p),
       processorRef(p),
       frequencyResponse(p.apvts, static_cast<float>(p.getSampleRate()))
@@ -31,7 +31,7 @@ ThreeSistersEditor::ThreeSistersEditor(ThreeSistersProcessor& p)
     auto configureLabel = [this](juce::Label& label, const juce::String& text) {
         label.setText(text, juce::dontSendNotification);
         label.setJustificationType(juce::Justification::centred);
-        label.setColour(juce::Label::textColourId, juce::Colour(ThreeSistersLookAndFeel::kTextLight));
+        label.setColour(juce::Label::textColourId, juce::Colour(Number3LookAndFeel::kTextLight));
         label.setFont(juce::FontOptions(11.0f));
         addAndMakeVisible(label);
     };
@@ -97,7 +97,7 @@ ThreeSistersEditor::ThreeSistersEditor(ThreeSistersProcessor& p)
     addAndMakeVisible(frequencyResponse);
 }
 
-ThreeSistersEditor::~ThreeSistersEditor()
+Number3Editor::~Number3Editor()
 {
     processorRef.apvts.removeParameterListener("MODE", this);
     processorRef.apvts.removeParameterListener("OUTPUT", this);
@@ -105,12 +105,12 @@ ThreeSistersEditor::~ThreeSistersEditor()
     setLookAndFeel(nullptr);
 }
 
-void ThreeSistersEditor::parameterChanged(const juce::String& parameterID, float newValue)
+void Number3Editor::parameterChanged(const juce::String& parameterID, float newValue)
 {
     int index = static_cast<int>(std::round(newValue));
 
     juce::MessageManager::callAsync(
-        [safeThis = juce::Component::SafePointer<ThreeSistersEditor>(this),
+        [safeThis = juce::Component::SafePointer<Number3Editor>(this),
          parameterID, index]()
         {
             if (safeThis == nullptr)
@@ -134,7 +134,7 @@ void ThreeSistersEditor::parameterChanged(const juce::String& parameterID, float
         });
 }
 
-void ThreeSistersEditor::updateButtonStates()
+void Number3Editor::updateButtonStates()
 {
     int modeIndex = static_cast<int>(std::round(
         processorRef.apvts.getRawParameterValue("MODE")->load()));
@@ -152,18 +152,18 @@ void ThreeSistersEditor::updateButtonStates()
         oversampleButtons[i].setToggleState(i == osIndex, juce::dontSendNotification);
 }
 
-void ThreeSistersEditor::paint(juce::Graphics& g)
+void Number3Editor::paint(juce::Graphics& g)
 {
-    g.fillAll(juce::Colour(ThreeSistersLookAndFeel::kBackground));
+    g.fillAll(juce::Colour(Number3LookAndFeel::kBackground));
 
     // Title
-    g.setColour(juce::Colour(ThreeSistersLookAndFeel::kTextLight).withAlpha(0.7f));
+    g.setColour(juce::Colour(Number3LookAndFeel::kTextLight).withAlpha(0.7f));
     g.setFont(juce::FontOptions(14.0f));
-    g.drawFittedText("Three Sisters", 0, 0, getWidth(), 25,
+    g.drawFittedText("Number 3", 0, 0, getWidth(), 25,
                      juce::Justification::centred, 1);
 }
 
-void ThreeSistersEditor::resized()
+void Number3Editor::resized()
 {
     // Layout regions
     // Title:            y=0..25    (25px)

@@ -6,7 +6,7 @@
 
 ## Recommended Architecture
 
-The Three Sisters plugin follows JUCE's standard plugin architecture with a clean separation between three layers: **parameter management** (host communication), **DSP engine** (filter topology), and **editor UI** (minimal controls). The DSP engine is the complex part -- everything else is standard JUCE boilerplate.
+The Number 3 plugin follows JUCE's standard plugin architecture with a clean separation between three layers: **parameter management** (host communication), **DSP engine** (filter topology), and **editor UI** (minimal controls). The DSP engine is the complex part -- everything else is standard JUCE boilerplate.
 
 ```
 +----------------------------------------------------------+
@@ -16,7 +16,7 @@ The Three Sisters plugin follows JUCE's standard plugin architecture with a clea
        | audio buffers      | audio buffers      | parameter state
        v                    |                    v
 +----------------------------------------------------------+
-|              ThreeSistersProcessor                        |
+|              Number3Processor                        |
 |              (juce::AudioProcessor)                       |
 |                                                          |
 |  +----------------------------------------------------+  |
@@ -27,7 +27,7 @@ The Three Sisters plugin follows JUCE's standard plugin architecture with a clea
 |                          | smoothed param values          |
 |                          v                               |
 |  +----------------------------------------------------+  |
-|  |  ThreeSistersEngine (pure DSP, no JUCE dependency) |  |
+|  |  Number3Engine (pure DSP, no JUCE dependency) |  |
 |  |                                                    |  |
 |  |  +----------+  +----------+  +----------+         |  |
 |  |  | SVFPair  |  | SVFPair  |  | SVFPair  |         |  |
@@ -48,7 +48,7 @@ The Three Sisters plugin follows JUCE's standard plugin architecture with a clea
        | parameter callbacks / listener
        |
 +----------------------------------------------------------+
-|              ThreeSistersEditor                           |
+|              Number3Editor                           |
 |              (juce::AudioProcessorEditor)                |
 |                                                          |
 |  FREQ knob | SPAN knob | QUALITY knob                   |
@@ -60,12 +60,12 @@ The Three Sisters plugin follows JUCE's standard plugin architecture with a clea
 
 | Component | Responsibility | Communicates With | JUCE Dependency |
 |-----------|---------------|-------------------|-----------------|
-| `ThreeSistersProcessor` | Host lifecycle, buffer routing, parameter declaration, state save/load | Host (via JUCE), Engine, Editor (creates it) | Yes -- subclasses `juce::AudioProcessor` |
+| `Number3Processor` | Host lifecycle, buffer routing, parameter declaration, state save/load | Host (via JUCE), Engine, Editor (creates it) | Yes -- subclasses `juce::AudioProcessor` |
 | `AudioProcessorValueTreeState` (APVTS) | Parameter storage, undo/redo, host automation mapping, thread-safe access | Processor, Editor (via attachments) | Yes -- JUCE class |
-| `ThreeSistersEngine` | All DSP computation, mode switching, output mixing | Processor (receives params, processes buffers) | **No** -- pure C++ math |
+| `Number3Engine` | All DSP computation, mode switching, output mixing | Processor (receives params, processes buffers) | **No** -- pure C++ math |
 | `SVFPair` | Two cascaded SVF stages for one filter band | Engine (owned by) | **No** -- pure C++ math |
 | `StateVariableFilter` | Single 2-pole SVF (lowpass, bandpass, highpass outputs simultaneously) | SVFPair (owned by) | **No** -- pure C++ math |
-| `ThreeSistersEditor` | GUI knobs/toggles, visual feedback | Processor (via APVTS attachments) | Yes -- subclasses `juce::AudioProcessorEditor` |
+| `Number3Editor` | GUI knobs/toggles, visual feedback | Processor (via APVTS attachments) | Yes -- subclasses `juce::AudioProcessorEditor` |
 
 ### Data Flow
 
@@ -138,7 +138,7 @@ private:
 };
 ```
 
-**Why TPT form, not JUCE's built-in `dsp::StateVariableTPTFilter`:** JUCE's built-in SVF only outputs one filter type at a time (you choose LP, BP, or HP). The Three Sisters needs simultaneous access to LP, BP, and HP outputs from each SVF to switch behaviors per-mode. A custom SVF is necessary. The TPT formulation is numerically stable, does not suffer from coefficient quantization issues at high frequencies, and naturally supports self-oscillation when R2 approaches zero.
+**Why TPT form, not JUCE's built-in `dsp::StateVariableTPTFilter`:** JUCE's built-in SVF only outputs one filter type at a time (you choose LP, BP, or HP). The Number 3 needs simultaneous access to LP, BP, and HP outputs from each SVF to switch behaviors per-mode. A custom SVF is necessary. The TPT formulation is numerically stable, does not suffer from coefficient quantization issues at high frequencies, and naturally supports self-oscillation when R2 approaches zero.
 
 **Self-oscillation:** When `resonance >= 1.0`, `R2 <= 0`, and the filter becomes an oscillator. The TPT form handles this gracefully -- no special case needed. The filter rings at its cutoff frequency. For "filter pinging," a transient input excites this resonance.
 
@@ -166,12 +166,12 @@ private:
 
 **Design note:** The `useBothStages` flag keeps the second SVF processing (to maintain state continuity) but controls whether its output is used. This avoids clicks when switching modes. Alternatively, both stages always run and mode selection happens at the output tap point, which is cleaner.
 
-### ThreeSistersEngine (DSP core)
+### Number3Engine (DSP core)
 
 Owns the three SVFPairs and implements the routing topology. This class has **zero JUCE dependencies** -- it operates on raw float arrays and scalar parameters. This makes it independently testable.
 
 ```cpp
-class ThreeSistersEngine {
+class Number3Engine {
 public:
     void prepare(double sampleRate, int maxBlockSize);
     void reset();
@@ -209,13 +209,13 @@ private:
 
 **FREQ/SPAN mapping:** FREQ should use an exponential (volt-per-octave) mapping. SPAN pushes LOW and HIGH cutoffs symmetrically in opposite directions around FREQ, also on an exponential scale. So if FREQ = 1kHz and SPAN = 1 octave: LOW = 500Hz, HIGH = 2kHz.
 
-### ThreeSistersProcessor (JUCE glue)
+### Number3Processor (JUCE glue)
 
 ```cpp
-class ThreeSistersProcessor : public juce::AudioProcessor {
+class Number3Processor : public juce::AudioProcessor {
 public:
-    ThreeSistersProcessor();
-    ~ThreeSistersProcessor() override;
+    Number3Processor();
+    ~Number3Processor() override;
 
     // Lifecycle
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
@@ -240,7 +240,7 @@ public:
     juce::AudioProcessorValueTreeState apvts;
 
 private:
-    ThreeSistersEngine engine;
+    Number3Engine engine;
 
     // Parameter smoothing
     juce::SmoothedValue<float> smoothedFreq;
@@ -261,19 +261,19 @@ private:
 | `mode` | Mode | 0 or 1 | 0 | Choice | 0=crossover, 1=formant |
 | `output` | Output | 0-3 | 3 | Choice | 0=L, 1=C, 2=H, 3=ALL |
 
-### ThreeSistersEditor (minimal UI)
+### Number3Editor (minimal UI)
 
 ```cpp
-class ThreeSistersEditor : public juce::AudioProcessorEditor {
+class Number3Editor : public juce::AudioProcessorEditor {
 public:
-    ThreeSistersEditor(ThreeSistersProcessor&);
-    ~ThreeSistersEditor() override;
+    Number3Editor(Number3Processor&);
+    ~Number3Editor() override;
 
     void paint(juce::Graphics&) override;
     void resized() override;
 
 private:
-    ThreeSistersProcessor& processor;
+    Number3Processor& processor;
 
     juce::Slider freqKnob, spanKnob, qualityKnob;
     juce::ComboBox modeSelector, outputSelector;
@@ -324,7 +324,7 @@ The Processor is the only place where JUCE meets DSP: it reads APVTS values, smo
 
 **Example:**
 ```cpp
-void ThreeSistersProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
+void Number3Processor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
     // Set targets from current APVTS values
     smoothedFreq.setTargetValue(*apvts.getRawParameterValue("freq"));
     smoothedSpan.setTargetValue(*apvts.getRawParameterValue("span"));
@@ -334,7 +334,7 @@ void ThreeSistersProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     auto* right = buffer.getWritePointer(1);
 
     for (int i = 0; i < buffer.getNumSamples(); ++i) {
-        ThreeSistersEngine::Parameters p;
+        Number3Engine::Parameters p;
         p.freqHz = smoothedFreq.getNextValue();
         p.span = smoothedSpan.getNextValue();
         p.quality = smoothedQuality.getNextValue();
@@ -370,7 +370,7 @@ Note: Per-sample processing with per-sample parameter reads is correct here beca
 **Why:** Independent state prevents crosstalk artifacts. Shared parameters mean one set of knobs controls both channels identically, which is the expected behavior for a stereo insert effect.
 
 ```cpp
-class ThreeSistersEngine {
+class Number3Engine {
     // Two sets of filter state, one per channel
     SVFPair lowPair[2];    // [0]=left, [1]=right
     SVFPair centrePair[2];
@@ -382,9 +382,9 @@ class ThreeSistersEngine {
 
 ### Anti-Pattern 1: Using JUCE's Built-in dsp::StateVariableTPTFilter
 
-**What:** Using `juce::dsp::StateVariableTPTFilter` from the JUCE DSP module for the Three Sisters filters.
+**What:** Using `juce::dsp::StateVariableTPTFilter` from the JUCE DSP module for the Number 3 filters.
 
-**Why bad:** JUCE's SVF outputs only one filter type at a time (LP, BP, or HP -- you set the type, then process). Three Sisters needs simultaneous access to all three outputs from each SVF to implement mode switching and the crossover topology. You would need three separate JUCE SVF instances per band (one for LP, one for BP, one for HP), tripling the computation and causing phase inconsistencies between outputs.
+**Why bad:** JUCE's SVF outputs only one filter type at a time (LP, BP, or HP -- you set the type, then process). Number 3 needs simultaneous access to all three outputs from each SVF to implement mode switching and the crossover topology. You would need three separate JUCE SVF instances per band (one for LP, one for BP, one for HP), tripling the computation and causing phase inconsistencies between outputs.
 
 **Instead:** Write a custom TPT SVF that returns all three outputs from a single computation. The math is straightforward (about 15 lines of code for the core).
 
@@ -424,13 +424,13 @@ class ThreeSistersEngine {
 
 ```
 Source/
-  PluginProcessor.h         // ThreeSistersProcessor declaration
+  PluginProcessor.h         // Number3Processor declaration
   PluginProcessor.cpp        // JUCE lifecycle, APVTS, processBlock
-  PluginEditor.h             // ThreeSistersEditor declaration
+  PluginEditor.h             // Number3Editor declaration
   PluginEditor.cpp           // UI layout, knob attachments
   DSP/
-    ThreeSistersEngine.h     // Engine declaration
-    ThreeSistersEngine.cpp   // Routing topology, mode logic, output mixing
+    Number3Engine.h     // Engine declaration
+    Number3Engine.cpp   // Routing topology, mode logic, output mixing
     SVFPair.h                // SVFPair declaration
     SVFPair.cpp              // Cascaded filter pair logic
     StateVariableFilter.h    // Single SVF declaration
@@ -459,16 +459,16 @@ Source/                     // Plugin source (structure above)
 
 ```cmake
 cmake_minimum_required(VERSION 3.22)
-project(ThreeSisters VERSION 1.0.0)
+project(Number3 VERSION 1.0.0)
 
 add_subdirectory(JUCE)
 
-juce_add_plugin(ThreeSisters
-    COMPANY_NAME "ThreeSisters"
+juce_add_plugin(Number3
+    COMPANY_NAME "Number3"
     PLUGIN_MANUFACTURER_CODE Tsst
     PLUGIN_CODE Ts3s
     FORMATS VST3 AU
-    PRODUCT_NAME "Three Sisters"
+    PRODUCT_NAME "Number 3"
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
@@ -476,20 +476,20 @@ juce_add_plugin(ThreeSisters
     COPY_PLUGIN_AFTER_BUILD TRUE
 )
 
-target_sources(ThreeSisters PRIVATE
+target_sources(Number3 PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
-    Source/DSP/ThreeSistersEngine.cpp
+    Source/DSP/Number3Engine.cpp
     Source/DSP/SVFPair.cpp
     Source/DSP/StateVariableFilter.cpp
 )
 
-target_compile_definitions(ThreeSisters PUBLIC
+target_compile_definitions(Number3 PUBLIC
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_WEB_BROWSER=0
 )
 
-target_link_libraries(ThreeSisters
+target_link_libraries(Number3
     PRIVATE
         juce::juce_audio_utils
         juce::juce_dsp
@@ -527,19 +527,19 @@ Phase 1: StateVariableFilter
 Phase 2: SVFPair (depends on StateVariableFilter)
    |
    v
-Phase 3: ThreeSistersEngine (depends on SVFPair)
+Phase 3: Number3Engine (depends on SVFPair)
    |       - crossover mode routing
    |       - formant mode routing
    |       - parameter mappings (freq/span/quality)
    |
    v
-Phase 4: ThreeSistersProcessor (depends on Engine)
+Phase 4: Number3Processor (depends on Engine)
    |       - APVTS parameter layout
    |       - processBlock integration
    |       - state save/load
    |
    v
-Phase 5: ThreeSistersEditor (depends on Processor)
+Phase 5: Number3Editor (depends on Processor)
    |       - knobs + attachments
    |       - layout
    |
@@ -570,7 +570,7 @@ Phase 6: Build system + packaging
 | Buffer size | 64-2048 samples typical | Same | Same |
 | Latency | Zero (no lookahead needed) | Zero | Zero |
 
-The Three Sisters topology is computationally light. Six second-order SVFs is nothing for a modern CPU. Performance will not be a concern for this plugin.
+The Number 3 topology is computationally light. Six second-order SVFs is nothing for a modern CPU. Performance will not be a concern for this plugin.
 
 ## Sources
 
@@ -578,5 +578,5 @@ The Three Sisters topology is computationally light. Six second-order SVFs is no
 - JUCE AudioProcessorValueTreeState documentation (training data, HIGH confidence -- standard since JUCE 5)
 - JUCE CMake build system (training data, MEDIUM confidence -- introduced in JUCE 6, refined in JUCE 7/8; verify exact CMake API against current JUCE docs)
 - Vadim Zavalishin, "The Art of VA Filter Design" (TPT SVF reference, HIGH confidence -- this is the canonical reference for topology-preserving transform filters)
-- Three Sisters hardware topology from PROJECT.md (user-provided, HIGH confidence)
+- Number 3 hardware topology from PROJECT.md (user-provided, HIGH confidence)
 - JUCE dsp::StateVariableTPTFilter limitations (training data, MEDIUM confidence -- verify if JUCE 8 added multi-output support)

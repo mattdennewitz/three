@@ -21,7 +21,7 @@ The build pipeline is: `make` -> Makefile checks prerequisites -> CMake configur
 - Quiet output by default -- show progress stages and errors, not full compiler output
 - Extra targets: `make clean`, `make validate` (auval), `make test` (Catch2)
 - Debug build for `make` (fast compile), Release build for `make release` / `make install`
-- Display name: "Three Sisters" (in Ableton's plugin list)
+- Display name: "Number 3" (in Ableton's plugin list)
 - Plugin type: Audio Effect (appears in Audio Effects, not Instruments)
 - Manufacturer name: Claude's discretion -- pick something reasonable
 - AU 4-char ID and VST3 GUID: Claude generates appropriate unique IDs
@@ -100,7 +100,7 @@ cd lib/JUCE && git checkout 8.0.12 && cd ../..
 
 ### Recommended Project Structure
 ```
-three-sisters/
+number-3/
   Makefile                    # User-facing build wrapper
   CMakeLists.txt              # JUCE plugin target definition
   lib/
@@ -169,14 +169,14 @@ test: build
 
 ```cpp
 // Source: JUCE AudioProcessor documentation + Pamplejuce template pattern
-ThreeSistersProcessor::ThreeSistersProcessor()
+Number3Processor::Number3Processor()
     : AudioProcessor(BusesProperties()
         .withInput("Input", juce::AudioChannelSet::stereo(), true)
         .withOutput("Output", juce::AudioChannelSet::stereo(), true))
 {
 }
 
-void ThreeSistersProcessor::processBlock(juce::AudioBuffer<float>& buffer,
+void Number3Processor::processBlock(juce::AudioBuffer<float>& buffer,
                                           juce::MidiBuffer& midiMessages)
 {
     juce::ScopedNoDenormals noDenormals;
@@ -190,7 +190,7 @@ void ThreeSistersProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         buffer.clear(i, 0, buffer.getNumSamples());
 }
 
-bool ThreeSistersProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
+bool Number3Processor::isBusesLayoutSupported(const BusesLayout& layouts) const
 {
     // Only support stereo
     if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
@@ -207,7 +207,7 @@ bool ThreeSistersProcessor::isBusesLayoutSupported(const BusesLayout& layouts) c
 
 ```cmake
 cmake_minimum_required(VERSION 3.22)
-project(ThreeSisters VERSION 1.0.0)
+project(Number3 VERSION 1.0.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -215,12 +215,12 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_subdirectory(lib/JUCE)
 
-juce_add_plugin(ThreeSisters
-    COMPANY_NAME "Manifold Audio"
+juce_add_plugin(Number3
+    COMPANY_NAME "Die stille Erde"
     PLUGIN_MANUFACTURER_CODE MnAu          # 4 chars, at least one uppercase
     PLUGIN_CODE Ts3s                        # 4 chars, exactly one uppercase for AU
     FORMATS VST3 AU Standalone
-    PRODUCT_NAME "Three Sisters"
+    PRODUCT_NAME "Number 3"
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
@@ -231,19 +231,19 @@ juce_add_plugin(ThreeSisters
     VST3_CATEGORIES Fx Filter
 )
 
-target_sources(ThreeSisters PRIVATE
+target_sources(Number3 PRIVATE
     src/PluginProcessor.cpp
     src/PluginEditor.cpp
 )
 
-target_compile_definitions(ThreeSisters PUBLIC
+target_compile_definitions(Number3 PUBLIC
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     DONT_SET_USING_JUCE_NAMESPACE=1
 )
 
-target_link_libraries(ThreeSisters
+target_link_libraries(Number3
     PRIVATE
         juce::juce_audio_processors
         juce::juce_audio_utils
@@ -285,7 +285,7 @@ target_link_libraries(ThreeSisters
 2. In Ableton Live, hold Option and click "Rescan" in the plugin browser
 3. Include the `killall` command in the Makefile's install target
 4. Ensure the `.component` bundle is in `~/Library/Audio/Plug-Ins/Components/` (not symlinked -- see below)
-**Warning signs:** `auval -a | grep -i sisters` returns nothing. Ableton shows no "Three Sisters" in Audio Effects.
+**Warning signs:** `auval -a | grep -i sisters` returns nothing. Ableton shows no "Number 3" in Audio Effects.
 
 ### Pitfall 2: Symlinked AU Bundles Not Detected
 **What goes wrong:** Using `ln -s` to symlink the built `.component` bundle to `~/Library/Audio/Plug-Ins/Components/` -- the AU scanner does not detect it.
@@ -329,11 +329,11 @@ target_link_libraries(ThreeSisters
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 
-class ThreeSistersProcessor : public juce::AudioProcessor
+class Number3Processor : public juce::AudioProcessor
 {
 public:
-    ThreeSistersProcessor();
-    ~ThreeSistersProcessor() override;
+    Number3Processor();
+    ~Number3Processor() override;
 
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
@@ -361,7 +361,7 @@ public:
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
 
 private:
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ThreeSistersProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Number3Processor)
 };
 ```
 
@@ -370,34 +370,34 @@ private:
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-ThreeSistersProcessor::ThreeSistersProcessor()
+Number3Processor::Number3Processor()
     : AudioProcessor(BusesProperties()
         .withInput("Input", juce::AudioChannelSet::stereo(), true)
         .withOutput("Output", juce::AudioChannelSet::stereo(), true))
 {
 }
 
-ThreeSistersProcessor::~ThreeSistersProcessor() {}
+Number3Processor::~Number3Processor() {}
 
-const juce::String ThreeSistersProcessor::getName() const { return JucePlugin_Name; }
-bool ThreeSistersProcessor::acceptsMidi() const { return false; }
-bool ThreeSistersProcessor::producesMidi() const { return false; }
-bool ThreeSistersProcessor::isMidiEffect() const { return false; }
-double ThreeSistersProcessor::getTailLengthSeconds() const { return 0.0; }
-int ThreeSistersProcessor::getNumPrograms() { return 1; }
-int ThreeSistersProcessor::getCurrentProgram() { return 0; }
-void ThreeSistersProcessor::setCurrentProgram(int) {}
-const juce::String ThreeSistersProcessor::getProgramName(int) { return {}; }
-void ThreeSistersProcessor::changeProgramName(int, const juce::String&) {}
+const juce::String Number3Processor::getName() const { return JucePlugin_Name; }
+bool Number3Processor::acceptsMidi() const { return false; }
+bool Number3Processor::producesMidi() const { return false; }
+bool Number3Processor::isMidiEffect() const { return false; }
+double Number3Processor::getTailLengthSeconds() const { return 0.0; }
+int Number3Processor::getNumPrograms() { return 1; }
+int Number3Processor::getCurrentProgram() { return 0; }
+void Number3Processor::setCurrentProgram(int) {}
+const juce::String Number3Processor::getProgramName(int) { return {}; }
+void Number3Processor::changeProgramName(int, const juce::String&) {}
 
-void ThreeSistersProcessor::prepareToPlay(double, int)
+void Number3Processor::prepareToPlay(double, int)
 {
     // Nothing to prepare for pass-through
 }
 
-void ThreeSistersProcessor::releaseResources() {}
+void Number3Processor::releaseResources() {}
 
-bool ThreeSistersProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
+bool Number3Processor::isBusesLayoutSupported(const BusesLayout& layouts) const
 {
     if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
         return false;
@@ -406,7 +406,7 @@ bool ThreeSistersProcessor::isBusesLayoutSupported(const BusesLayout& layouts) c
     return true;
 }
 
-void ThreeSistersProcessor::processBlock(juce::AudioBuffer<float>& buffer,
+void Number3Processor::processBlock(juce::AudioBuffer<float>& buffer,
                                           juce::MidiBuffer& midiMessages)
 {
     juce::ScopedNoDenormals noDenormals;
@@ -418,20 +418,20 @@ void ThreeSistersProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         buffer.clear(i, 0, buffer.getNumSamples());
 }
 
-bool ThreeSistersProcessor::hasEditor() const { return true; }
+bool Number3Processor::hasEditor() const { return true; }
 
-juce::AudioProcessorEditor* ThreeSistersProcessor::createEditor()
+juce::AudioProcessorEditor* Number3Processor::createEditor()
 {
-    return new ThreeSistersEditor(*this);
+    return new Number3Editor(*this);
 }
 
-void ThreeSistersProcessor::getStateInformation(juce::MemoryBlock& destData)
+void Number3Processor::getStateInformation(juce::MemoryBlock& destData)
 {
     // No parameters to save in Phase 1
     juce::ignoreUnused(destData);
 }
 
-void ThreeSistersProcessor::setStateInformation(const void* data, int sizeInBytes)
+void Number3Processor::setStateInformation(const void* data, int sizeInBytes)
 {
     // No parameters to restore in Phase 1
     juce::ignoreUnused(data, sizeInBytes);
@@ -440,7 +440,7 @@ void ThreeSistersProcessor::setStateInformation(const void* data, int sizeInByte
 // Plugin instantiation
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
-    return new ThreeSistersProcessor();
+    return new Number3Processor();
 }
 ```
 
@@ -450,45 +450,45 @@ juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 #pragma once
 #include "PluginProcessor.h"
 
-class ThreeSistersEditor : public juce::AudioProcessorEditor
+class Number3Editor : public juce::AudioProcessorEditor
 {
 public:
-    explicit ThreeSistersEditor(ThreeSistersProcessor&);
-    ~ThreeSistersEditor() override;
+    explicit Number3Editor(Number3Processor&);
+    ~Number3Editor() override;
 
     void paint(juce::Graphics&) override;
     void resized() override;
 
 private:
-    ThreeSistersProcessor& processorRef;
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ThreeSistersEditor)
+    Number3Processor& processorRef;
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Number3Editor)
 };
 
 // PluginEditor.cpp
 #include "PluginEditor.h"
 
-ThreeSistersEditor::ThreeSistersEditor(ThreeSistersProcessor& p)
+Number3Editor::Number3Editor(Number3Processor& p)
     : AudioProcessorEditor(&p), processorRef(p)
 {
     setSize(400, 300);
 }
 
-ThreeSistersEditor::~ThreeSistersEditor() {}
+Number3Editor::~Number3Editor() {}
 
-void ThreeSistersEditor::paint(juce::Graphics& g)
+void Number3Editor::paint(juce::Graphics& g)
 {
     g.fillAll(juce::Colours::darkgrey);
     g.setColour(juce::Colours::white);
     g.setFont(20.0f);
-    g.drawFittedText("Three Sisters", getLocalBounds(), juce::Justification::centred, 1);
+    g.drawFittedText("Number 3", getLocalBounds(), juce::Justification::centred, 1);
 }
 
-void ThreeSistersEditor::resized() {}
+void Number3Editor::resized() {}
 ```
 
 ### auval Validation Command
 ```bash
-# List all installed audio units (verify Three Sisters appears)
+# List all installed audio units (verify Number 3 appears)
 auval -a | grep -i sisters
 
 # Validate the specific plugin
@@ -534,8 +534,8 @@ lib/JUCE/CMakeLists.txt:
 
 1. **JUCE `PRODUCT_NAME` with spaces and AU validation**
    - What we know: JUCE's official example uses `"Audio Plugin Example"` (with spaces). The Melatonin pluginval article mentioned "No types found" errors related to plugin names, but this appears to be a JUCE scanner bug, not an auval issue.
-   - What's unclear: Whether "Three Sisters" (with space) causes any issues with auval or Ableton's scanner specifically.
-   - Recommendation: Proceed with "Three Sisters" as the PRODUCT_NAME. If auval fails, try without space as a debugging step. LOW risk.
+   - What's unclear: Whether "Number 3" (with space) causes any issues with auval or Ableton's scanner specifically.
+   - Recommendation: Proceed with "Number 3" as the PRODUCT_NAME. If auval fails, try without space as a debugging step. LOW risk.
 
 2. **Ad-hoc codesigning and AU detection on current macOS**
    - What we know: JUCE automatically ad-hoc signs VST3 bundles during build. Clang auto-signs compiled binaries with ad-hoc signature. macOS requires executable code to be signed (at minimum ad-hoc).

@@ -57,7 +57,7 @@ test: build-plugin
 # Uninstall
 uninstall:
 	@echo "== Uninstalling =="
-	@rm -rf "$(HOME)/Library/Audio/Plug-Ins/VST3/Three Sisters.vst3"
-	@rm -rf "$(HOME)/Library/Audio/Plug-Ins/Components/Three Sisters.component"
+	@rm -rf "$(HOME)/Library/Audio/Plug-Ins/VST3/Number 3.vst3"
+	@rm -rf "$(HOME)/Library/Audio/Plug-Ins/Components/Number 3.component"
 	@killall -9 AudioComponentRegistrar 2>/dev/null; true
 	@echo "== Uninstalled =="

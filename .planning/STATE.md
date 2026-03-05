@@ -17,7 +17,7 @@ progress:
 
 See: .planning/PROJECT.md (updated 2026-03-03)
 
-**Core value:** Faithful recreation of the Three Sisters filter topology and sound character
+**Core value:** Faithful recreation of the Number 3 filter topology and sound character
 **Current focus:** All phases complete -- v1.0 milestone achieved
 
 ## Current Position
@@ -64,13 +64,13 @@ Recent decisions affecting current work:
 - COPY_PLUGIN_AFTER_BUILD instead of symlinks (AU symlinks broken on modern macOS)
 - Ninja generator for faster parallel builds
 - DONT_SET_USING_JUCE_NAMESPACE=1 for explicit juce:: prefix from day one
-- Manufacturer: Manifold Audio (MnAu), Plugin code: Ts3s
+- Manufacturer: Die stille Erde (MnAu), Plugin code: Ts3s
 - No code changes needed for Plan 02 -- Plan 01 output was correct on first validation
 - tanh compensation factor (0.008) added to SVF k = 1/Q to enable self-oscillation, modeling OTA gain overshoot
 - ParameterSmoother auto-snaps at 1e-5 threshold to prevent float-precision stall
 - FilterPair default LP cascade (stage1.lp -> stage2); HP/BP cascade routing deferred to Phase 3
 - ScopedFtzDaz test fixture for denormal verification in DSP unit tests
-- Raw SVF pairs (not FilterPair) for ThreeSistersEngine -- engine needs fine-grained inter-stage routing control
+- Raw SVF pairs (not FilterPair) for Number3Engine -- engine needs fine-grained inter-stage routing control
 - HP cascade (stage1.hp -> stage2, take stage2.hp) with tanh SVF: ~35dB stopband floor (tanh limits rejection) but steep transition band
 - V/Oct FREQ mapping: 20Hz * pow(2, param * 9.96578), SPAN: up to 4 octaves spread per side
 - QUALITY CW: Q = 0.5 * pow(400, t) mapping 0.5->1.0 to Q 0.5->200

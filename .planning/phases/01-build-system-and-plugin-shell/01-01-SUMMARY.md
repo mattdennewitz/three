@@ -10,7 +10,7 @@ provides:
   - JUCE 8.0.12 submodule at lib/JUCE
   - CMake build system with juce_add_plugin for VST3/AU/Standalone
   - Makefile wrapper with one-command build, test, validate, clean, uninstall
-  - Stereo pass-through AudioProcessor (ThreeSistersProcessor)
+  - Stereo pass-through AudioProcessor (Number3Processor)
   - Catch2 test scaffold with 4 smoke tests
   - Installed VST3 and AU plugins in system plugin directories
 affects: [02-dsp-core, 03-filter-engine, 04-processor-integration, 05-ui]
@@ -36,7 +36,7 @@ key-files:
 key-decisions:
   - "Used COPY_PLUGIN_AFTER_BUILD instead of symlinks -- AU symlinks broken on modern macOS"
   - "Ninja generator for faster parallel builds over Unix Makefiles"
-  - "Manufacturer: Manifold Audio (MnAu), Plugin code: Ts3s"
+  - "Manufacturer: Die stille Erde (MnAu), Plugin code: Ts3s"
   - "DONT_SET_USING_JUCE_NAMESPACE=1 for explicit juce:: prefix from day one"
   - "Test target links processor source directly rather than using plugin target objects"
 
@@ -82,10 +82,10 @@ Each task was committed atomically:
 ## Files Created/Modified
 - `CMakeLists.txt` - JUCE plugin target definition with VST3+AU+Standalone, Catch2 test target
 - `Makefile` - User-facing build wrapper with all targets (build, release, clean, validate, test, uninstall)
-- `src/PluginProcessor.h` - ThreeSistersProcessor AudioProcessor subclass declaration
+- `src/PluginProcessor.h` - Number3Processor AudioProcessor subclass declaration
 - `src/PluginProcessor.cpp` - Stereo pass-through processor with ScopedNoDenormals, zero tail
 - `src/PluginEditor.h` - Minimal editor declaration
-- `src/PluginEditor.cpp` - Placeholder editor with "Three Sisters" title text, 400x300
+- `src/PluginEditor.cpp` - Placeholder editor with "Number 3" title text, 400x300
 - `test/PluginTests.cpp` - 4 Catch2 smoke tests for processor behavior
 - `.gitmodules` - JUCE submodule reference at lib/JUCE
 - `.gitignore` - Excludes build/, IDE files, OS files
@@ -93,7 +93,7 @@ Each task was committed atomically:
 ## Decisions Made
 - Used COPY_PLUGIN_AFTER_BUILD instead of symlinks (research found AU symlinks broken on modern macOS)
 - Ninja generator chosen for faster parallel builds over Unix Makefiles
-- Manufacturer "Manifold Audio" (MnAu), Plugin code Ts3s (per research recommendation)
+- Manufacturer "Die stille Erde" (MnAu), Plugin code Ts3s (per research recommendation)
 - DONT_SET_USING_JUCE_NAMESPACE=1 enforces explicit juce:: prefix throughout codebase
 - Test target compiles processor source directly with JucePlugin_* definitions rather than linking plugin target objects
 

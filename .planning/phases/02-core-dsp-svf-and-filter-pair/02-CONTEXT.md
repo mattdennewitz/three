@@ -22,12 +22,12 @@ A rock-solid TPT state-variable filter with self-oscillation and a cascaded pair
 ### Saturation Character
 - tanh saturation applied at integrator outputs (s1, s2) -- matches OTA integrator behavior in original hardware
 - Subtle warmth: unity gain scaling so signals below ~0.5 pass nearly linear, soft clipping only on peaks
-- Fixed saturation curve -- not parameterized (no drive knob). Tuned to Three Sisters character
+- Fixed saturation curve -- not parameterized (no drive knob). Tuned to Number 3 character
 - Use `std::tanh` -- accurate, well-optimized on modern CPUs. Profile later, swap to approximation only if bottleneck
 
 ### Self-Oscillation Behavior
 - Amplitude limited by integrator saturation (tanh naturally compresses growing signal) -- no explicit gain normalization
-- Input signal modulates the oscillating filter (AM, frequency pulling) -- classic Three Sisters interaction
+- Input signal modulates the oscillating filter (AM, frequency pulling) -- classic Number 3 interaction
 - Exponential Q-to-resonance mapping for fine control near self-oscillation threshold
 - Frequency range: 20 Hz -- 20 kHz (full audible range; oversampling refines high end in Phase 5)
 
@@ -49,7 +49,7 @@ A rock-solid TPT state-variable filter with self-oscillation and a cascaded pair
 <specifics>
 ## Specific Ideas
 
-- Three Sisters hardware character: OTA integrators saturate naturally, giving warm progressive distortion
+- Number 3 hardware character: OTA integrators saturate naturally, giving warm progressive distortion
 - Self-oscillation should sound musical -- clean sine that interacts with input, not just ringing
 - The cascaded pair should steepen the slope cleanly (12dB/oct -> 24dB/oct) without muddying the sound
 
@@ -59,7 +59,7 @@ A rock-solid TPT state-variable filter with self-oscillation and a cascaded pair
 ## Existing Code Insights
 
 ### Reusable Assets
-- `ThreeSistersProcessor`: Pass-through processor ready to wire DSP into (Phase 4)
+- `Number3Processor`: Pass-through processor ready to wire DSP into (Phase 4)
 - `ScopedNoDenormals`: Already used in processBlock -- denormal pattern established
 - Catch2 v3.7.1: Test framework configured and working
 

@@ -12,7 +12,7 @@ provides:
   - TPT state-variable filter (SVF) with tanh integrator saturation
   - Exponential one-pole parameter smoother (ParameterSmoother)
   - Brute-force DFT test utilities for frequency response verification
-affects: [02-02-FilterPair, 03-three-sisters-engine, 04-juce-processor-integration]
+affects: [02-02-FilterPair, 03-number-3-engine, 04-juce-processor-integration]
 
 # Tech tracking
 tech-stack:

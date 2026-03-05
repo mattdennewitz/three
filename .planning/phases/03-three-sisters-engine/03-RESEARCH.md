@@ -1,4 +1,4 @@
-# Phase 3: Three Sisters Engine - Research
+# Phase 3: Number 3 Engine - Research
 
 **Researched:** 2026-03-04
 **Domain:** Multi-band filter engine with mode switching, parameter mapping, and notch behavior
@@ -6,20 +6,20 @@
 
 ## Summary
 
-Phase 3 builds the `ThreeSistersEngine` -- a three-band filter processor that composes three `FilterPair` instances with two modes (crossover and formant), three macro parameters (FREQ, SPAN, QUALITY), and click-free mode switching. The existing `SVF`, `FilterPair`, and `ParameterSmoother` classes from Phase 2 provide all the building blocks; Phase 3 is primarily a routing and parameter-mapping layer on top of them.
+Phase 3 builds the `Number3Engine` -- a three-band filter processor that composes three `FilterPair` instances with two modes (crossover and formant), three macro parameters (FREQ, SPAN, QUALITY), and click-free mode switching. The existing `SVF`, `FilterPair`, and `ParameterSmoother` classes from Phase 2 provide all the building blocks; Phase 3 is primarily a routing and parameter-mapping layer on top of them.
 
-The central technical challenge is the **multimode output mixing** approach for QUALITY's bipolar behavior. The Cytomic SVF architecture already supports computing any filter response (LP, BP, HP, notch, allpass) as a linear combination of the same internal state variables `v1` and `v2` via three mix coefficients `m0, m1, m2`. This means the QUALITY CCW notch behavior does NOT require a separate allpass filter or subtraction network -- it can be achieved by smoothly interpolating the output mix coefficients from the standard response toward the notch response (`m0=1, m1=-k, m2=0`). This approach is computationally efficient, click-free by nature (coefficient smoothing), and consistent with how the hardware Three Sisters implements its complementary mixing.
+The central technical challenge is the **multimode output mixing** approach for QUALITY's bipolar behavior. The Cytomic SVF architecture already supports computing any filter response (LP, BP, HP, notch, allpass) as a linear combination of the same internal state variables `v1` and `v2` via three mix coefficients `m0, m1, m2`. This means the QUALITY CCW notch behavior does NOT require a separate allpass filter or subtraction network -- it can be achieved by smoothly interpolating the output mix coefficients from the standard response toward the notch response (`m0=1, m1=-k, m2=0`). This approach is computationally efficient, click-free by nature (coefficient smoothing), and consistent with how the hardware Number 3 implements its complementary mixing.
 
 The second key insight from the official Whimsical Raps technical documentation is the **CENTRE band derivation** in crossover mode: CENTRE is NOT a simple bandpass. In the hardware, CENTRE's first SVF uses a highpass at LOW's cutoff frequency, and the second SVF uses a lowpass at HIGH's cutoff frequency. This creates a variable-width bandpass whose width is controlled by SPAN. The serial chain decision from CONTEXT.md (Input -> LOW -> residual -> CENTRE -> residual -> HIGH) is a simplification that will produce characteristic coloration. Both approaches are valid for the "inspired by" design philosophy.
 
-**Primary recommendation:** Implement `ThreeSistersEngine` as a header-only class in `src/dsp/` composing three `FilterPair` instances, with per-band output mixing via `m0/m1/m2` coefficients for QUALITY's bipolar behavior, `ParameterSmoother` for all parameters including mode crossfade, and two distinct routing functions (crossover serial chain vs. formant parallel).
+**Primary recommendation:** Implement `Number3Engine` as a header-only class in `src/dsp/` composing three `FilterPair` instances, with per-band output mixing via `m0/m1/m2` coefficients for QUALITY's bipolar behavior, `ParameterSmoother` for all parameters including mode crossfade, and two distinct routing functions (crossover serial chain vs. formant parallel).
 
 <user_constraints>
 
 ## User Constraints (from CONTEXT.md)
 
 ### Locked Decisions
-- "Inspired by" Three Sisters -- use as starting point, optimize for plugin context
+- "Inspired by" Number 3 -- use as starting point, optimize for plugin context
 - Clean digital approach -- no analog artifact modeling (drift, noise, component variation)
 - The tanh saturation already in the SVF provides sufficient warmth and character
 - Serial filter chain in crossover mode: Input -> LOW -> residual -> CENTRE -> residual -> HIGH
@@ -87,7 +87,7 @@ None -- discussion stayed within phase scope
 |------------|-----------|----------|
 | Multimode m0/m1/m2 mixing for notch | Separate allpass filter (input - 2*BP) | Allpass subtraction requires additional signal path; m0/m1/m2 mixing is zero-cost since it reuses existing SVF state |
 | ParameterSmoother for mode crossfade | Dedicated crossfade ramp generator | Smoother is simpler and already proven; a ramp would need new code for no benefit |
-| Residual-based CENTRE in crossover | Explicit dual-frequency bandpass (HP at fLow -> LP at fHigh) | Explicit BP is closer to hardware but contradicts the locked serial-chain decision; residual approach gives characteristic Three Sisters coloration |
+| Residual-based CENTRE in crossover | Explicit dual-frequency bandpass (HP at fLow -> LP at fHigh) | Explicit BP is closer to hardware but contradicts the locked serial-chain decision; residual approach gives characteristic Number 3 coloration |
 
 ## Architecture Patterns
 
@@ -97,13 +97,13 @@ src/dsp/
 ├── SVF.h                    # [exists] 2-pole TPT SVF
 ├── FilterPair.h             # [exists] 2x cascaded SVF
 ├── ParameterSmoother.h      # [exists] Exponential smoother
-└── ThreeSistersEngine.h     # [NEW] Three-band engine
+└── Number3Engine.h     # [NEW] Three-band engine
 
 test/dsp/
 ├── SVFTests.cpp             # [exists]
 ├── FilterPairTests.cpp      # [exists]
 ├── ParameterSmootherTests.cpp # [exists]
-└── ThreeSistersEngineTests.cpp # [NEW]
+└── Number3EngineTests.cpp # [NEW]
 ```
 
 ### Pattern 1: FilterPair Needs Flexible Routing
@@ -212,7 +212,7 @@ output = crossoverOut * (1 - blend) + formantOut * blend;
 
 ## Code Examples
 
-### ThreeSistersEngine Class Skeleton
+### Number3Engine Class Skeleton
 ```cpp
 // Source: Project patterns from SVF.h, FilterPair.h
 #pragma once
@@ -230,7 +230,7 @@ struct EngineOutput {
     float all = 0.0f;   // sum of all three
 };
 
-class ThreeSistersEngine {
+class Number3Engine {
 public:
     void prepare(float sampleRate) {
         fs = sampleRate;
@@ -318,7 +318,7 @@ inline float paramToFreqHz(float param01) {
 
 ### SPAN Frequency Spreading
 ```cpp
-// Source: Three Sisters hardware behavior (Whimsical Raps technical map)
+// Source: Number 3 hardware behavior (Whimsical Raps technical map)
 // CF_LOW = FREQ / 2^SPAN, CF_HIGH = FREQ * 2^SPAN
 inline void computeBandFrequencies(float centreHz, float spanOctaves,
                                      float& lowHz, float& highHz) {
@@ -409,7 +409,7 @@ EngineOutput processFormant(float input, float notchDepth) {
 ## Open Questions
 
 1. **CENTRE derivation in crossover serial chain**
-   - What we know: The locked decision says serial chain (Input -> LOW -> residual -> CENTRE -> residual -> HIGH). The hardware Three Sisters uses a different approach (HP at fLow -> LP at fHigh for a true crossover bandpass).
+   - What we know: The locked decision says serial chain (Input -> LOW -> residual -> CENTRE -> residual -> HIGH). The hardware Number 3 uses a different approach (HP at fLow -> LP at fHigh for a true crossover bandpass).
    - What's unclear: Whether "residual" means `input - lowOut` (subtraction) or `low1.hp` (the HP output of the first LOW SVF stage). Both are valid but produce different spectral character.
    - Recommendation: Use `low1.hp` (the HP output of LOW's first stage) as the CENTRE input for crossover mode -- it's the natural residual from the SVF and avoids a subtraction operation. The planner should make this a testable decision.
 
@@ -431,8 +431,8 @@ EngineOutput processFormant(float input, float notchDepth) {
 ## Sources
 
 ### Primary (HIGH confidence)
-- [Whimsical Raps Three Sisters Technical Map (web)](https://github.com/whimsicalraps/Mannequins-Technical-Maps/blob/main/three-sisters/three-sisters-web.md) -- official hardware topology, mode routing, FREQ/SPAN/QUALITY behavior
-- [Whimsical Raps Three Sisters Technical Map (detailed)](https://github.com/whimsicalraps/Mannequins-Technical-Maps/blob/main/three-sisters/three-sisters.md) -- crossover vs formant SVF cascade configurations
+- [Whimsical Raps Number 3 Technical Map (web)](https://github.com/whimsicalraps/Mannequins-Technical-Maps/blob/main/number-3/number-3-web.md) -- official hardware topology, mode routing, FREQ/SPAN/QUALITY behavior
+- [Whimsical Raps Number 3 Technical Map (detailed)](https://github.com/whimsicalraps/Mannequins-Technical-Maps/blob/main/number-3/number-3.md) -- crossover vs formant SVF cascade configurations
 - [Cytomic Technical Papers](https://cytomic.com/technical-papers/) -- SvfLinearTrapOptimised2.pdf (the basis of the project's SVF implementation)
 - [Cytomic SVF C++ implementation (GitHub Gist)](https://gist.github.com/hollance/2891d89c57adc71d9560bcf0e1e55c4b) -- multimode m0/m1/m2 coefficient sets for all filter types
 - Existing codebase: `src/dsp/SVF.h`, `src/dsp/FilterPair.h`, `src/dsp/ParameterSmoother.h`
@@ -449,7 +449,7 @@ EngineOutput processFormant(float input, float notchDepth) {
 
 **Confidence breakdown:**
 - Standard stack: HIGH -- all building blocks exist and are tested in the codebase
-- Architecture: HIGH -- routing patterns directly verified against official Three Sisters technical maps
+- Architecture: HIGH -- routing patterns directly verified against official Number 3 technical maps
 - Pitfalls: HIGH -- based on well-known DSP engineering principles and SVF mathematical identities
 - Notch implementation: HIGH -- notch = LP + HP is a mathematical identity of the SVF, verified across multiple sources
 - Mode crossfade: MEDIUM -- 6-SVF shared state approach needs empirical validation; may need 12-SVF fallback

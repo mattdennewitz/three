@@ -1,8 +1,8 @@
-# Roadmap: Three Sisters Plugin
+# Roadmap: Number 3 Plugin
 
 ## Overview
 
-This roadmap takes the Three Sisters plugin from zero to a working VST3/AU filter plugin in Ableton Live. The build order is bottom-up by dependency: toolchain first (so every subsequent phase has a testable host environment), then the DSP core (JUCE-free, unit-testable), then the three-band engine (the creative heart of Three Sisters), then JUCE processor integration (wiring DSP into the plugin lifecycle), and finally UI and oversampling (display and quality polish). Each phase delivers something independently verifiable before the next begins.
+This roadmap takes the Number 3 plugin from zero to a working VST3/AU filter plugin in Ableton Live. The build order is bottom-up by dependency: toolchain first (so every subsequent phase has a testable host environment), then the DSP core (JUCE-free, unit-testable), then the three-band engine (the creative heart of Number 3), then JUCE processor integration (wiring DSP into the plugin lifecycle), and finally UI and oversampling (display and quality polish). Each phase delivers something independently verifiable before the next begins.
 
 ## Phases
 
@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Build System and Plugin Shell** - Makefile/CMake/JUCE toolchain producing a silent pass-through plugin that loads in Ableton
 - [x] **Phase 2: Core DSP -- SVF and Filter Pair** - TPT state-variable filter with self-oscillation, cascaded pair, saturation, and parameter smoothing
-- [x] **Phase 3: Three Sisters Engine** - Three-band routing with crossover/formant modes, FREQ/SPAN/QUALITY mappings, and mode switching
+- [x] **Phase 3: Number 3 Engine** - Three-band routing with crossover/formant modes, FREQ/SPAN/QUALITY mappings, and mode switching
 - [x] **Phase 4: JUCE Processor Integration** - AudioProcessor with APVTS parameters, state save/restore, output selector, and multi-sample-rate correctness
 - [x] **Phase 5: UI and Oversampling** - Minimal editor with knobs and controls, plus configurable oversampling
 
@@ -52,8 +52,8 @@ Plans:
 - [x] 02-01-PLAN.md -- SVF with tanh saturation + ParameterSmoother (TDD: frequency response, self-oscillation, saturation, smoothing convergence)
 - [x] 02-02-PLAN.md -- FilterPair cascade + denormal verification (TDD: 24dB/oct slope, cascaded self-oscillation, FTZ/DAZ decay)
 
-### Phase 3: Three Sisters Engine
-**Goal**: The complete Three Sisters filter topology -- three filter bands with crossover and formant routing, FREQ/SPAN/QUALITY parameter mappings, and click-free mode switching -- all JUCE-free
+### Phase 3: Number 3 Engine
+**Goal**: The complete Number 3 filter topology -- three filter bands with crossover and formant routing, FREQ/SPAN/QUALITY parameter mappings, and click-free mode switching -- all JUCE-free
 **Depends on**: Phase 2
 **Requirements**: DSP-03, DSP-04, DSP-05, DSP-06, DSP-07, DSP-08, DSP-09, DSP-14
 **Success Criteria** (what must be TRUE):
@@ -65,11 +65,11 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [x] 03-01-PLAN.md -- ThreeSistersEngine core with crossover mode, FREQ/SPAN/QUALITY parameter mapping, CW resonance (TDD)
+- [x] 03-01-PLAN.md -- Number3Engine core with crossover mode, FREQ/SPAN/QUALITY parameter mapping, CW resonance (TDD)
 - [x] 03-02-PLAN.md -- Formant mode, click-free mode crossfade, QUALITY CCW notch behavior, parameter extreme stability (TDD)
 
 ### Phase 4: JUCE Processor Integration
-**Goal**: The Three Sisters engine wired into a fully functional JUCE AudioProcessor with thread-safe parameters, state persistence, and correct behavior across sample rates
+**Goal**: The Number 3 engine wired into a fully functional JUCE AudioProcessor with thread-safe parameters, state persistence, and correct behavior across sample rates
 **Depends on**: Phase 3
 **Requirements**: INT-03, INT-04, DSP-15
 **Success Criteria** (what must be TRUE):
@@ -106,6 +106,6 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 |-------|----------------|--------|-----------|
 | 1. Build System and Plugin Shell | 2/2 | Complete | 2026-03-04 |
 | 2. Core DSP -- SVF and Filter Pair | 2/2 | Complete | 2026-03-04 |
-| 3. Three Sisters Engine | 2/2 | Complete | 2026-03-04 |
+| 3. Number 3 Engine | 2/2 | Complete | 2026-03-04 |
 | 4. JUCE Processor Integration | 2/2 | Complete | 2026-03-04 |
 | 5. UI and Oversampling | 2/2 | Complete | 2026-03-05 |
