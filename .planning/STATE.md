@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: unknown
-last_updated: "2026-03-04T18:18:10.659Z"
+status: in-progress
+last_updated: "2026-03-05T06:45:34Z"
 progress:
-  total_phases: 3
+  total_phases: 5
   completed_phases: 3
-  total_plans: 6
-  completed_plans: 6
+  total_plans: 8
+  completed_plans: 7
 ---
 
 # Project State
@@ -18,23 +18,23 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-03)
 
 **Core value:** Faithful recreation of the Three Sisters filter topology and sound character
-**Current focus:** Phase 3 complete -- ThreeSistersEngine with both modes, crossfade, notch, stability verified
+**Current focus:** Phase 4 in progress -- JUCE processor integration with APVTS and output selector
 
 ## Current Position
 
-Phase: 3 of 5 (Three Sisters Engine) -- COMPLETE
-Plan: 2 of 2 in current phase (03-01 complete, 03-02 complete)
-Status: Phase 3 complete, ready for Phase 4
-Last activity: 2026-03-04 -- Completed 03-02-PLAN.md (Formant mode, crossfade, notch, stability)
+Phase: 4 of 5 (JUCE Processor Integration)
+Plan: 1 of 2 in current phase (04-01 complete)
+Status: Plan 04-01 complete, ready for Plan 04-02
+Last activity: 2026-03-04 -- Completed 04-01-PLAN.md (APVTS, processBlock, output selector)
 
-Progress: [██████░░░░] 60%
+Progress: [███████░░░] 70%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 6
-- Average duration: 6.8min
-- Total execution time: 0.68 hours
+- Total plans completed: 7
+- Average duration: 6.6min
+- Total execution time: 0.77 hours
 
 **By Phase:**
 
@@ -43,9 +43,10 @@ Progress: [██████░░░░] 60%
 | 01-build-system | 2 | 11min | 5.5min |
 | 02-core-dsp | 2 | 16min | 8min |
 | 03-engine | 2 | 14min | 7min |
+| 04-processor | 1 | 5min | 5min |
 
 **Recent Trend:**
-- Last 5 plans: 3min, 11min, 5min, 10min, 4min
+- Last 5 plans: 11min, 5min, 10min, 4min, 5min
 - Trend: stable, accelerating
 
 *Updated after each plan completion*
@@ -77,6 +78,9 @@ Recent decisions affecting current work:
 - Sqrt (pow 0.5) notch depth curve for QUALITY CCW: subtle near center, dramatic at extreme
 - Shared 6 SVFs between modes with stage[1] kept warm for click-free crossfade
 - Mode crossfade processes both paths only during transition; single-path when settled
+- 4-tap weighted output mixing: ALL mode sets taps 0,1,2 to 1.0 for crossfade-friendly sum
+- Cached std::atomic<float>* pointers for realtime-safe APVTS parameter reads
+- ParameterSmoother (5ms) for output selector crossfade (consistent with engine smoothers)
 
 ### Pending Todos
 
@@ -89,5 +93,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-04
-Stopped at: Completed 03-02-PLAN.md (Formant mode, crossfade, notch, stability) -- Phase 3 complete
+Stopped at: Completed 04-01-PLAN.md (APVTS, processBlock, output selector)
 Resume file: None

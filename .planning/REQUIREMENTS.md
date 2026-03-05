@@ -37,7 +37,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [x] **INT-01**: Stereo in/stereo out plugin (standard insert)
 - [x] **INT-02**: Reports zero samples latency to host
-- [ ] **INT-03**: Output selector switches between LOW, CENTRE, HIGH, or ALL (combined) output
+- [x] **INT-03**: Output selector switches between LOW, CENTRE, HIGH, or ALL (combined) output
 - [ ] **INT-04**: Preset save/restore via JUCE getStateInformation/setStateInformation
 - [ ] **INT-05**: Configurable oversampling (off/2x/4x) using minimum-phase IIR polyphase
 
@@ -105,7 +105,7 @@ Deferred to future release. Tracked but not in current roadmap.
 | DSP-15 | Phase 4 | Pending |
 | INT-01 | Phase 1 | Complete |
 | INT-02 | Phase 1 | Complete |
-| INT-03 | Phase 4 | Pending |
+| INT-03 | Phase 4 | Complete |
 | INT-04 | Phase 4 | Pending |
 | INT-05 | Phase 5 | Pending |
 | UI-01 | Phase 5 | Pending |
