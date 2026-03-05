@@ -31,14 +31,14 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **DSP-12**: Denormal protection via ScopedNoDenormals in processBlock
 - [x] **DSP-13**: Soft saturation (tanh) at SVF integrator outputs for analog-style gain staging
 - [x] **DSP-14**: Stable output at all parameter extremes — no NaN, inf, silence, or explosion
-- [ ] **DSP-15**: Consistent sound across sample rates (44.1k, 48k, 88.2k, 96k, 192k)
+- [x] **DSP-15**: Consistent sound across sample rates (44.1k, 48k, 88.2k, 96k, 192k)
 
 ### Audio Integration
 
 - [x] **INT-01**: Stereo in/stereo out plugin (standard insert)
 - [x] **INT-02**: Reports zero samples latency to host
 - [x] **INT-03**: Output selector switches between LOW, CENTRE, HIGH, or ALL (combined) output
-- [ ] **INT-04**: Preset save/restore via JUCE getStateInformation/setStateInformation
+- [x] **INT-04**: Preset save/restore via JUCE getStateInformation/setStateInformation
 - [ ] **INT-05**: Configurable oversampling (off/2x/4x) using minimum-phase IIR polyphase
 
 ### User Interface
@@ -102,11 +102,11 @@ Deferred to future release. Tracked but not in current roadmap.
 | DSP-12 | Phase 2 | Complete |
 | DSP-13 | Phase 2 | Complete |
 | DSP-14 | Phase 3 | Complete |
-| DSP-15 | Phase 4 | Pending |
+| DSP-15 | Phase 4 | Complete |
 | INT-01 | Phase 1 | Complete |
 | INT-02 | Phase 1 | Complete |
 | INT-03 | Phase 4 | Complete |
-| INT-04 | Phase 4 | Pending |
+| INT-04 | Phase 4 | Complete |
 | INT-05 | Phase 5 | Pending |
 | UI-01 | Phase 5 | Pending |
 | UI-02 | Phase 5 | Pending |
