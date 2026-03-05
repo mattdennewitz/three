@@ -414,3 +414,310 @@ TEST_CASE("prepareToPlay at multiple sample rates", "[processor][samplerate]") {
         REQUIRE(energy > 1e-6f);
     }
 }
+
+// ============================================================================
+// --- State Persistence Tests (INT-04) ---
+// ============================================================================
+
+TEST_CASE("getStateInformation produces data", "[state]") {
+    ThreeSistersProcessor processor;
+    juce::MemoryBlock destData;
+    processor.getStateInformation(destData);
+    REQUIRE(destData.getSize() > 0);
+}
+
+TEST_CASE("State round-trip preserves parameters", "[state]") {
+    // Save state with non-default parameter values
+    juce::MemoryBlock savedState;
+    {
+        ThreeSistersProcessor processor;
+        processor.apvts.getParameter("FREQ")->setValueNotifyingHost(0.8f);
+        processor.apvts.getParameter("SPAN")->setValueNotifyingHost(0.6f);
+        processor.apvts.getParameter("QUALITY")->setValueNotifyingHost(0.9f);
+        processor.apvts.getParameter("MODE")->setValueNotifyingHost(1.0f);      // Formant
+        processor.apvts.getParameter("OUTPUT")->setValueNotifyingHost(1.0f / 3.0f);  // CENTRE
+
+        processor.getStateInformation(savedState);
+    }
+
+    // Restore onto a fresh processor
+    {
+        ThreeSistersProcessor processor;
+        processor.setStateInformation(savedState.getData(), static_cast<int>(savedState.getSize()));
+
+        auto* freq = processor.apvts.getRawParameterValue("FREQ");
+        auto* span = processor.apvts.getRawParameterValue("SPAN");
+        auto* quality = processor.apvts.getRawParameterValue("QUALITY");
+        auto* mode = processor.apvts.getRawParameterValue("MODE");
+        auto* output = processor.apvts.getRawParameterValue("OUTPUT");
+
+        REQUIRE_THAT(static_cast<double>(freq->load()),
+                     Catch::Matchers::WithinAbs(0.8, 0.01));
+        REQUIRE_THAT(static_cast<double>(span->load()),
+                     Catch::Matchers::WithinAbs(0.6, 0.01));
+        REQUIRE_THAT(static_cast<double>(quality->load()),
+                     Catch::Matchers::WithinAbs(0.9, 0.01));
+        REQUIRE(static_cast<int>(mode->load()) == 1);     // Formant
+        REQUIRE(static_cast<int>(output->load()) == 1);    // CENTRE
+    }
+}
+
+TEST_CASE("Saved state contains version", "[state]") {
+    ThreeSistersProcessor processor;
+    juce::MemoryBlock destData;
+    processor.getStateInformation(destData);
+
+    // Parse the binary back to XML
+    std::unique_ptr<juce::XmlElement> xml(
+        juce::AudioProcessor::getXmlFromBinary(destData.getData(),
+                                                static_cast<int>(destData.getSize())));
+    REQUIRE(xml != nullptr);
+    REQUIRE(xml->hasAttribute("pluginVersion"));
+    REQUIRE(xml->getIntAttribute("pluginVersion", 0) == 1);
+}
+
+TEST_CASE("setStateInformation handles corrupt data", "[state]") {
+    ThreeSistersProcessor processor;
+    processor.prepareToPlay(44100.0, 512);
+
+    // Garbage bytes -- should not crash
+    const char garbage[] = { 0x00, 0x01, static_cast<char>(0xFF),
+                             static_cast<char>(0xFE), 0x42, 0x13, 0x37 };
+    processor.setStateInformation(garbage, sizeof(garbage));
+
+    // Params should remain at defaults
+    REQUIRE_THAT(static_cast<double>(processor.apvts.getRawParameterValue("FREQ")->load()),
+                 Catch::Matchers::WithinAbs(0.5, 0.01));
+}
+
+TEST_CASE("setStateInformation handles empty data", "[state]") {
+    ThreeSistersProcessor processor;
+    processor.prepareToPlay(44100.0, 512);
+
+    // Zero-size data -- should not crash
+    processor.setStateInformation(nullptr, 0);
+
+    // Params should remain at defaults
+    REQUIRE_THAT(static_cast<double>(processor.apvts.getRawParameterValue("FREQ")->load()),
+                 Catch::Matchers::WithinAbs(0.5, 0.01));
+}
+
+TEST_CASE("Forward compatibility: unknown params ignored", "[state]") {
+    // Save state from current processor
+    juce::MemoryBlock savedState;
+    {
+        ThreeSistersProcessor processor;
+        processor.apvts.getParameter("FREQ")->setValueNotifyingHost(0.7f);
+        processor.getStateInformation(savedState);
+    }
+
+    // Parse XML, add an unknown attribute, re-serialize
+    std::unique_ptr<juce::XmlElement> xml(
+        juce::AudioProcessor::getXmlFromBinary(savedState.getData(),
+                                                static_cast<int>(savedState.getSize())));
+    REQUIRE(xml != nullptr);
+
+    // Add a fake future parameter
+    xml->setAttribute("FUTURE_PARAM_XYZ", 42.0);
+
+    juce::MemoryBlock modifiedState;
+    juce::AudioProcessor::copyXmlToBinary(*xml, modifiedState);
+
+    // Restore onto fresh processor -- should not crash, known params correct
+    ThreeSistersProcessor processor;
+    processor.setStateInformation(modifiedState.getData(),
+                                   static_cast<int>(modifiedState.getSize()));
+
+    REQUIRE_THAT(static_cast<double>(processor.apvts.getRawParameterValue("FREQ")->load()),
+                 Catch::Matchers::WithinAbs(0.7, 0.01));
+}
+
+TEST_CASE("Forward compatibility: missing params get defaults", "[state]") {
+    // Create minimal valid XML with only FREQ set
+    ThreeSistersProcessor tempProc;
+    auto state = tempProc.apvts.copyState();
+    std::unique_ptr<juce::XmlElement> xml(state.createXml());
+    REQUIRE(xml != nullptr);
+
+    // Set FREQ to a non-default value in the XML
+    // APVTS stores params as child elements, find and modify FREQ
+    tempProc.apvts.getParameter("FREQ")->setValueNotifyingHost(0.3f);
+    auto modifiedState = tempProc.apvts.copyState();
+    std::unique_ptr<juce::XmlElement> modXml(modifiedState.createXml());
+
+    // Remove SPAN, QUALITY, MODE, OUTPUT children from the XML to simulate missing params
+    // First, serialize just the state with modified FREQ
+    juce::MemoryBlock stateData;
+    modXml->setAttribute("pluginVersion", 1);
+
+    // Remove all parameter sub-elements except FREQ to simulate a future version
+    // that was saved without these params
+    for (int i = modXml->getNumChildElements() - 1; i >= 0; --i) {
+        auto* child = modXml->getChildElement(i);
+        // APVTS stores params in PARAM child elements with id attribute
+        if (child != nullptr) {
+            juce::String paramId = child->getStringAttribute("id");
+            if (paramId == "SPAN" || paramId == "QUALITY" || paramId == "MODE" || paramId == "OUTPUT") {
+                modXml->removeChildElement(child, true);
+            }
+        }
+    }
+
+    juce::AudioProcessor::copyXmlToBinary(*modXml, stateData);
+
+    // Restore onto fresh processor
+    ThreeSistersProcessor processor;
+    processor.setStateInformation(stateData.getData(),
+                                   static_cast<int>(stateData.getSize()));
+
+    // FREQ should be restored to the modified value
+    REQUIRE_THAT(static_cast<double>(processor.apvts.getRawParameterValue("FREQ")->load()),
+                 Catch::Matchers::WithinAbs(0.3, 0.05));
+
+    // Other params should be at their defaults (APVTS fills missing with defaults)
+    REQUIRE_THAT(static_cast<double>(processor.apvts.getRawParameterValue("SPAN")->load()),
+                 Catch::Matchers::WithinAbs(0.25, 0.05));
+    REQUIRE_THAT(static_cast<double>(processor.apvts.getRawParameterValue("QUALITY")->load()),
+                 Catch::Matchers::WithinAbs(0.5, 0.05));
+}
+
+// ============================================================================
+// --- Sample Rate Consistency Tests (DSP-15) ---
+// ============================================================================
+
+namespace {
+
+// Helper: compute impulse response at a given sample rate through the processor
+// Returns the impulse response as a vector of floats
+// outputChoice: 0=LOW, 1=CENTRE, 2=HIGH, 3=ALL (default)
+std::vector<float> getImpulseResponse(double sampleRate, int fftSize,
+                                       float freqParam = 0.5f,
+                                       float qualityParam = 0.5f,
+                                       int outputChoice = 3) {
+    ThreeSistersProcessor processor;
+    processor.apvts.getParameter("FREQ")->setValueNotifyingHost(freqParam);
+    processor.apvts.getParameter("QUALITY")->setValueNotifyingHost(qualityParam);
+    // Set output: for 4-choice param, normalised = index / 3.0
+    if (outputChoice != 3)
+        processor.apvts.getParameter("OUTPUT")->setValueNotifyingHost(
+            static_cast<float>(outputChoice) / 3.0f);
+    // MODE defaults to Crossover (0)
+
+    processor.prepareToPlay(sampleRate, fftSize);
+
+    juce::MidiBuffer midi;
+
+    // Settle: process several blocks of silence to let smoothers converge
+    for (int b = 0; b < 8; ++b) {
+        juce::AudioBuffer<float> settle(2, fftSize);
+        settle.clear();
+        processor.processBlock(settle, midi);
+    }
+
+    // Process impulse
+    juce::AudioBuffer<float> buffer(2, fftSize);
+    buffer.clear();
+    buffer.setSample(0, 0, 1.0f);
+    buffer.setSample(1, 0, 1.0f);
+    processor.processBlock(buffer, midi);
+
+    std::vector<float> ir(static_cast<size_t>(fftSize));
+    for (int i = 0; i < fftSize; ++i)
+        ir[static_cast<size_t>(i)] = buffer.getSample(0, i);
+
+    return ir;
+}
+
+// Find peak frequency bin in a spectrum within a given frequency range
+float findPeakFrequency(const std::vector<float>& spectrum, float sampleRate,
+                         size_t fftSize, float minFreq, float maxFreq) {
+    size_t minBin = std::max(size_t(1), freqToBin(minFreq, fftSize, sampleRate));
+    size_t maxBin = std::min(spectrum.size() - 1, freqToBin(maxFreq, fftSize, sampleRate));
+
+    size_t peakBin = minBin;
+    float peakMag = 0.0f;
+    for (size_t k = minBin; k <= maxBin; ++k) {
+        if (spectrum[k] > peakMag) {
+            peakMag = spectrum[k];
+            peakBin = k;
+        }
+    }
+
+    return static_cast<float>(peakBin) * sampleRate / static_cast<float>(fftSize);
+}
+
+} // anonymous namespace
+
+TEST_CASE("Cutoff frequency consistent across sample rates", "[samplerate][dsp15]") {
+    // FREQ=0.5 maps to ~632Hz (20 * 2^(0.5*9.96578))
+    // Using CENTRE output (bandpass) for a clear spectral peak
+    const float freqParam = 0.5f;
+    const int fftSize = 8192;  // larger FFT for better freq resolution
+
+    // Collect peak frequencies at each sample rate
+    const double sampleRates[] = { 44100.0, 48000.0, 88200.0, 96000.0, 192000.0 };
+    std::vector<float> peakFreqs;
+
+    for (double sr : sampleRates) {
+        INFO("Sample rate: " << sr);
+        // outputChoice=1 = CENTRE (bandpass) for clear peak
+        auto ir = getImpulseResponse(sr, fftSize, freqParam, 0.5f, 1);
+        auto spectrum = magnitudeSpectrum(ir);
+
+        // Find peak in the expected range (200Hz - 3000Hz for ~632Hz center)
+        float peakHz = findPeakFrequency(spectrum, static_cast<float>(sr),
+                                          static_cast<size_t>(fftSize), 200.0f, 3000.0f);
+        INFO("Peak frequency: " << peakHz << " Hz");
+        peakFreqs.push_back(peakHz);
+    }
+
+    // All peak frequencies should be within 5% of each other
+    float refPeak = peakFreqs[0];
+    for (size_t i = 1; i < peakFreqs.size(); ++i) {
+        INFO("Comparing rate " << sampleRates[i] << " peak " << peakFreqs[i]
+             << " to reference " << refPeak);
+        float ratio = peakFreqs[i] / refPeak;
+        REQUIRE(ratio > 0.95f);
+        REQUIRE(ratio < 1.05f);
+    }
+}
+
+TEST_CASE("Filter slope consistent at different sample rates", "[samplerate][dsp15]") {
+    // Compare filter rolloff slope between 44100 and 96000
+    // Using CENTRE output (bandpass) to measure rolloff clearly
+    const float freqParam = 0.5f;  // ~632Hz center
+    const int fftSize = 8192;
+
+    // outputChoice=1 = CENTRE (bandpass)
+    auto irLow = getImpulseResponse(44100.0, fftSize, freqParam, 0.5f, 1);
+    auto irHigh = getImpulseResponse(96000.0, fftSize, freqParam, 0.5f, 1);
+
+    auto specLow = magnitudeSpectrum(irLow);
+    auto specHigh = magnitudeSpectrum(irHigh);
+
+    // Expected center frequency: ~632Hz
+    float centerHz = dsp::ThreeSistersEngine::paramToFreqHz(freqParam);
+    float twiceCenter = centerHz * 2.0f;
+
+    // Measure dB at center and at 2x center for each rate
+    size_t binCenter44 = freqToBin(centerHz, static_cast<size_t>(fftSize), 44100.0f);
+    size_t binTwice44 = freqToBin(twiceCenter, static_cast<size_t>(fftSize), 44100.0f);
+    size_t binCenter96 = freqToBin(centerHz, static_cast<size_t>(fftSize), 96000.0f);
+    size_t binTwice96 = freqToBin(twiceCenter, static_cast<size_t>(fftSize), 96000.0f);
+
+    float dbCenter44 = toDb(specLow[std::min(binCenter44, specLow.size() - 1)]);
+    float dbTwice44 = toDb(specLow[std::min(binTwice44, specLow.size() - 1)]);
+    float dbCenter96 = toDb(specHigh[std::min(binCenter96, specHigh.size() - 1)]);
+    float dbTwice96 = toDb(specHigh[std::min(binTwice96, specHigh.size() - 1)]);
+
+    // Rolloff from center to 2x center
+    float rolloff44 = dbCenter44 - dbTwice44;
+    float rolloff96 = dbCenter96 - dbTwice96;
+
+    INFO("44.1k rolloff at 2x center: " << rolloff44 << " dB");
+    INFO("96k rolloff at 2x center: " << rolloff96 << " dB");
+
+    // Both should show positive rolloff (center louder than 2x for bandpass)
+    // and the rolloff should be within 3dB of each other (consistent slope)
+    REQUIRE(std::abs(rolloff44 - rolloff96) < 3.0f);
+}
