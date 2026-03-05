@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "PluginEditor.h"
 
 ThreeSistersProcessor::ThreeSistersProcessor()
     : AudioProcessor(BusesProperties()
@@ -237,7 +238,7 @@ bool ThreeSistersProcessor::hasEditor() const { return true; }
 
 juce::AudioProcessorEditor* ThreeSistersProcessor::createEditor()
 {
-    return new juce::GenericAudioProcessorEditor(*this);
+    return new ThreeSistersEditor(*this);
 }
 
 void ThreeSistersProcessor::getStateInformation(juce::MemoryBlock& destData)
