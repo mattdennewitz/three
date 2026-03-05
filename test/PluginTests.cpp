@@ -52,8 +52,9 @@ TEST_CASE("Processor defaults to stereo I/O", "[processor]") {
     REQUIRE(processor.getTotalNumOutputChannels() == 2);
 }
 
-TEST_CASE("Processor reports zero latency", "[processor]") {
+TEST_CASE("Processor reports zero latency when oversampling off", "[processor]") {
     ThreeSistersProcessor processor;
+    processor.prepareToPlay(44100.0, 512);
     REQUIRE(processor.getLatencySamples() == 0);
 }
 
@@ -808,6 +809,198 @@ TEST_CASE("setStateInformation rejects valid XML with wrong tag", "[state]") {
     // FREQ should remain at default
     REQUIRE_THAT(static_cast<double>(processor.apvts.getRawParameterValue("FREQ")->load()),
                  Catch::Matchers::WithinAbs(0.5, 0.01));
+}
+
+// ============================================================================
+// --- Oversampling Tests (INT-05) ---
+// ============================================================================
+
+TEST_CASE("OVERSAMPLE parameter exists with default Off", "[processor][oversampling]") {
+    ThreeSistersProcessor processor;
+    auto* param = processor.apvts.getRawParameterValue("OVERSAMPLE");
+    REQUIRE(param != nullptr);
+    REQUIRE(static_cast<int>(param->load()) == 0);  // Off
+}
+
+TEST_CASE("Oversampling Off: cutoff frequency matches expected value", "[processor][oversampling][dsp]") {
+    // FREQ=0.5, CENTRE output -- same test as existing sample rate consistency
+    // This verifies that oversampling Off doesn't change behavior
+    const int fftSize = 8192;
+
+    // outputChoice=1 = CENTRE (bandpass) for clear peak
+    auto ir = getImpulseResponse(44100.0, fftSize, 0.5f, 0.5f, 1);
+    auto spectrum = magnitudeSpectrum(ir);
+
+    float peakHz = findPeakFrequency(spectrum, 44100.0f,
+                                      static_cast<size_t>(fftSize), 200.0f, 3000.0f);
+
+    // Expected ~632Hz (20 * 2^(0.5*9.96578))
+    REQUIRE(peakHz > 400.0f);
+    REQUIRE(peakHz < 1000.0f);
+}
+
+TEST_CASE("Oversampling 2x: cutoff frequency matches expected value", "[processor][oversampling][dsp]") {
+    const int fftSize = 8192;
+
+    ThreeSistersProcessor processor;
+    processor.apvts.getParameter("FREQ")->setValueNotifyingHost(0.5f);
+    processor.apvts.getParameter("OUTPUT")->setValueNotifyingHost(1.0f / 3.0f);  // CENTRE
+    // Set OVERSAMPLE to 2x (index 1). For 3 choices: normalised = 1/2 = 0.5
+    processor.apvts.getParameter("OVERSAMPLE")->setValueNotifyingHost(0.5f);
+
+    processor.prepareToPlay(44100.0, fftSize);
+
+    juce::MidiBuffer midi;
+    for (int b = 0; b < 8; ++b) {
+        juce::AudioBuffer<float> settle(2, fftSize);
+        settle.clear();
+        processor.processBlock(settle, midi);
+    }
+
+    juce::AudioBuffer<float> buffer(2, fftSize);
+    buffer.clear();
+    buffer.setSample(0, 0, 1.0f);
+    buffer.setSample(1, 0, 1.0f);
+    processor.processBlock(buffer, midi);
+
+    std::vector<float> ir(static_cast<size_t>(fftSize));
+    for (int i = 0; i < fftSize; ++i)
+        ir[static_cast<size_t>(i)] = buffer.getSample(0, i);
+
+    auto spectrum = magnitudeSpectrum(ir);
+    float peakHz = findPeakFrequency(spectrum, 44100.0f,
+                                      static_cast<size_t>(fftSize), 200.0f, 3000.0f);
+
+    // Should be ~632Hz (same as without oversampling -- engine at 2x rate, then downsampled)
+    REQUIRE(peakHz > 400.0f);
+    REQUIRE(peakHz < 1000.0f);
+}
+
+TEST_CASE("Oversampling 4x: cutoff frequency matches expected value", "[processor][oversampling][dsp]") {
+    const int fftSize = 8192;
+
+    ThreeSistersProcessor processor;
+    processor.apvts.getParameter("FREQ")->setValueNotifyingHost(0.5f);
+    processor.apvts.getParameter("OUTPUT")->setValueNotifyingHost(1.0f / 3.0f);  // CENTRE
+    // Set OVERSAMPLE to 4x (index 2). For 3 choices: normalised = 2/2 = 1.0
+    processor.apvts.getParameter("OVERSAMPLE")->setValueNotifyingHost(1.0f);
+
+    processor.prepareToPlay(44100.0, fftSize);
+
+    juce::MidiBuffer midi;
+    for (int b = 0; b < 8; ++b) {
+        juce::AudioBuffer<float> settle(2, fftSize);
+        settle.clear();
+        processor.processBlock(settle, midi);
+    }
+
+    juce::AudioBuffer<float> buffer(2, fftSize);
+    buffer.clear();
+    buffer.setSample(0, 0, 1.0f);
+    buffer.setSample(1, 0, 1.0f);
+    processor.processBlock(buffer, midi);
+
+    std::vector<float> ir(static_cast<size_t>(fftSize));
+    for (int i = 0; i < fftSize; ++i)
+        ir[static_cast<size_t>(i)] = buffer.getSample(0, i);
+
+    auto spectrum = magnitudeSpectrum(ir);
+    float peakHz = findPeakFrequency(spectrum, 44100.0f,
+                                      static_cast<size_t>(fftSize), 200.0f, 3000.0f);
+
+    // Should be ~632Hz (same as without oversampling -- engine at 4x rate, then downsampled)
+    REQUIRE(peakHz > 400.0f);
+    REQUIRE(peakHz < 1000.0f);
+}
+
+TEST_CASE("Oversampling parameter round-trips through state", "[processor][oversampling][state]") {
+    juce::MemoryBlock savedState;
+    {
+        ThreeSistersProcessor processor;
+        // Set OVERSAMPLE to 4x (index 2)
+        processor.apvts.getParameter("OVERSAMPLE")->setValueNotifyingHost(1.0f);
+        processor.getStateInformation(savedState);
+    }
+
+    {
+        ThreeSistersProcessor processor;
+        // Default should be Off (0)
+        REQUIRE(static_cast<int>(processor.apvts.getRawParameterValue("OVERSAMPLE")->load()) == 0);
+
+        processor.setStateInformation(savedState.getData(), static_cast<int>(savedState.getSize()));
+
+        // After restore, should be 4x (2)
+        REQUIRE(static_cast<int>(processor.apvts.getRawParameterValue("OVERSAMPLE")->load()) == 2);
+    }
+}
+
+TEST_CASE("Latency is non-zero when oversampling active", "[processor][oversampling]") {
+    ThreeSistersProcessor processor;
+
+    SECTION("2x oversampling reports latency") {
+        processor.apvts.getParameter("OVERSAMPLE")->setValueNotifyingHost(0.5f);
+        processor.prepareToPlay(44100.0, 512);
+        REQUIRE(processor.getLatencySamples() > 0);
+    }
+
+    SECTION("4x oversampling reports latency") {
+        processor.apvts.getParameter("OVERSAMPLE")->setValueNotifyingHost(1.0f);
+        processor.prepareToPlay(44100.0, 512);
+        REQUIRE(processor.getLatencySamples() > 0);
+    }
+}
+
+TEST_CASE("Latency is zero when oversampling off", "[processor][oversampling]") {
+    ThreeSistersProcessor processor;
+    // Default OVERSAMPLE = Off (0)
+    processor.prepareToPlay(44100.0, 512);
+    REQUIRE(processor.getLatencySamples() == 0);
+}
+
+TEST_CASE("processBlock with oversampling active does not crash", "[processor][oversampling]") {
+    ThreeSistersProcessor processor;
+
+    SECTION("2x oversampling") {
+        processor.apvts.getParameter("OVERSAMPLE")->setValueNotifyingHost(0.5f);
+        processor.prepareToPlay(44100.0, 512);
+
+        juce::AudioBuffer<float> buffer(2, 512);
+        for (int ch = 0; ch < 2; ++ch)
+            for (int i = 0; i < 512; ++i)
+                buffer.setSample(ch, i,
+                    0.5f * std::sin(2.0f * static_cast<float>(M_PI) * 440.0f
+                                    * static_cast<float>(i) / 44100.0f));
+
+        juce::MidiBuffer midi;
+        processor.processBlock(buffer, midi);
+
+        // Should produce non-zero output
+        float energy = 0.0f;
+        for (int i = 0; i < 512; ++i)
+            energy += buffer.getSample(0, i) * buffer.getSample(0, i);
+        REQUIRE(energy > 1e-6f);
+    }
+
+    SECTION("4x oversampling") {
+        processor.apvts.getParameter("OVERSAMPLE")->setValueNotifyingHost(1.0f);
+        processor.prepareToPlay(44100.0, 512);
+
+        juce::AudioBuffer<float> buffer(2, 512);
+        for (int ch = 0; ch < 2; ++ch)
+            for (int i = 0; i < 512; ++i)
+                buffer.setSample(ch, i,
+                    0.5f * std::sin(2.0f * static_cast<float>(M_PI) * 440.0f
+                                    * static_cast<float>(i) / 44100.0f));
+
+        juce::MidiBuffer midi;
+        processor.processBlock(buffer, midi);
+
+        // Should produce non-zero output
+        float energy = 0.0f;
+        for (int i = 0; i < 512; ++i)
+            energy += buffer.getSample(0, i) * buffer.getSample(0, i);
+        REQUIRE(energy > 1e-6f);
+    }
 }
 
 TEST_CASE("Restored state affects processBlock output", "[state][dsp]") {

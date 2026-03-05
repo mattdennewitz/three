@@ -42,6 +42,7 @@ target_link_libraries(ThreeSisters
         juce::juce_audio_processors
         juce::juce_audio_utils
         juce::juce_gui_basics
+        juce::juce_dsp
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
@@ -71,6 +72,7 @@ target_link_libraries(ThreeSistersTests PRIVATE
     juce::juce_audio_processors
     juce::juce_audio_utils
     juce::juce_gui_basics
+    juce::juce_dsp
 )
 target_compile_definitions(ThreeSistersTests PRIVATE
     $<TARGET_PROPERTY:ThreeSisters,COMPILE_DEFINITIONS>
