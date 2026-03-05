@@ -17,7 +17,7 @@ A minimal, functional plugin editor with knobs for FREQ/SPAN/QUALITY, mode toggl
 - Dark background (charcoal/near-black, e.g., #1a1a2e) with light text and colored accents
 - Flat arc knobs: colored arc indicator around a circular knob face, thin pointer line from center
 - Warm orange/amber accent color for knob arcs and active button states
-- Compact window size: 400x250 pixels
+- Window size: 400x350 pixels (expanded from 250 to fit frequency response display)
 - Minimal title text at the top ("Three Sisters"), not too prominent
 
 ### Knob layout
@@ -38,6 +38,14 @@ A minimal, functional plugin editor with knobs for FREQ/SPAN/QUALITY, mode toggl
 - Active button highlighted with warm orange/amber accent fill
 - Inactive buttons stay dark/muted
 
+### Frequency response display
+- Computed frequency response visualization showing the actual magnitude response from SVF coefficients
+- Positioned above the knobs, below the title — the visual centerpiece of the editor
+- Three filter bands (LOW, CENTRE, HIGH) drawn in three distinct colors so individual curves are identifiable when overlapping
+- Log-frequency horizontal axis (20Hz-20kHz), dB vertical axis
+- Updates on parameter change (FREQ, SPAN, QUALITY, MODE), not continuous timer — avoids idle CPU burn
+- Shows true resonance peaks and filter shape from actual filter coefficients
+
 ### Oversampling selector
 - Three labeled buttons in a row: OFF, 2x, 4x
 - Consistent button style with Mode and Output controls
@@ -51,7 +59,8 @@ A minimal, functional plugin editor with knobs for FREQ/SPAN/QUALITY, mode toggl
 ### Claude's Discretion
 - Exact label abbreviations for Mode buttons to fit compact layout
 - Exact dark background color value and text color
-- Knob dimensions and spacing within 400x250 constraint
+- Knob dimensions and spacing within 400x350 constraint
+- Exact colors for the three filter band curves (should complement the warm amber accent on dark background)
 - Font choice and sizes
 - Whether to report oversampling latency to host
 - IIR polyphase filter implementation details (order, transition band)
