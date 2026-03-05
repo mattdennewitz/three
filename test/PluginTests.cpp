@@ -256,26 +256,92 @@ TEST_CASE("Output selector HIGH attenuates lows", "[processor][output]") {
     REQUIRE(highEnergy > lowEnergy * 2.0f);  // High freq energy dominant
 }
 
-TEST_CASE("Output selector ALL is sum of low+centre+high", "[processor][output]") {
+TEST_CASE("Output selector CENTRE attenuates lows and highs", "[processor][output]") {
     ThreeSistersProcessor processor;
-    processor.prepareToPlay(44100.0, 512);
+    processor.prepareToPlay(44100.0, 4096);
 
-    // Default OUTPUT is ALL (3). Verify output is non-zero and contains broadband content.
-    // Since default is ALL, just process and check that output is present and broadband.
-    juce::AudioBuffer<float> buffer(2, 512);
-    buffer.clear();
-    buffer.setSample(0, 0, 1.0f);  // impulse
-    buffer.setSample(1, 0, 1.0f);
+    // Set FREQ to ~632Hz (param 0.5), OUTPUT to CENTRE (1)
+    processor.apvts.getParameter("FREQ")->setValueNotifyingHost(0.5f);
+    processor.apvts.getParameter("OUTPUT")->setValueNotifyingHost(1.0f / 3.0f);
 
+    const int blockSize = 4096;
     juce::MidiBuffer midi;
+
+    for (int b = 0; b < 4; ++b) {
+        juce::AudioBuffer<float> settle(2, blockSize);
+        settle.clear();
+        processor.processBlock(settle, midi);
+    }
+
+    juce::AudioBuffer<float> buffer(2, blockSize);
+    buffer.clear();
+    buffer.setSample(0, 0, 1.0f);
+    buffer.setSample(1, 0, 1.0f);
     processor.processBlock(buffer, midi);
 
-    // Output should be non-zero (ALL sums all three bands)
-    float energy = 0.0f;
-    for (int i = 0; i < 512; ++i)
-        energy += buffer.getSample(0, i) * buffer.getSample(0, i);
+    std::vector<float> ir(blockSize);
+    for (int i = 0; i < blockSize; ++i)
+        ir[i] = buffer.getSample(0, i);
 
-    REQUIRE(energy > 1e-6f);  // non-trivial output
+    auto spectrum = magnitudeSpectrum(ir);
+
+    // CENTRE (bandpass): mid-band energy should exceed both low and high bands
+    float lowEnergy = 0.0f, midEnergy = 0.0f, highEnergy = 0.0f;
+    size_t bin100 = freqToBin(100.0f, blockSize, 44100.0f);
+    size_t bin300 = freqToBin(300.0f, blockSize, 44100.0f);
+    size_t bin1500 = freqToBin(1500.0f, blockSize, 44100.0f);
+    size_t bin4k = freqToBin(4000.0f, blockSize, 44100.0f);
+
+    for (size_t k = 1; k < bin100 && k < spectrum.size(); ++k)
+        lowEnergy += spectrum[k] * spectrum[k];
+    for (size_t k = bin300; k < bin1500 && k < spectrum.size(); ++k)
+        midEnergy += spectrum[k] * spectrum[k];
+    for (size_t k = bin4k; k < spectrum.size(); ++k)
+        highEnergy += spectrum[k] * spectrum[k];
+
+    REQUIRE(midEnergy > lowEnergy * 2.0f);
+    REQUIRE(midEnergy > highEnergy * 2.0f);
+}
+
+TEST_CASE("Output selector ALL produces broadband output", "[processor][output]") {
+    ThreeSistersProcessor processor;
+    processor.prepareToPlay(44100.0, 4096);
+
+    // Default OUTPUT is ALL (3)
+    const int blockSize = 4096;
+    juce::MidiBuffer midi;
+
+    for (int b = 0; b < 4; ++b) {
+        juce::AudioBuffer<float> settle(2, blockSize);
+        settle.clear();
+        processor.processBlock(settle, midi);
+    }
+
+    juce::AudioBuffer<float> buffer(2, blockSize);
+    buffer.clear();
+    buffer.setSample(0, 0, 1.0f);
+    buffer.setSample(1, 0, 1.0f);
+    processor.processBlock(buffer, midi);
+
+    std::vector<float> ir(blockSize);
+    for (int i = 0; i < blockSize; ++i)
+        ir[i] = buffer.getSample(0, i);
+
+    auto spectrum = magnitudeSpectrum(ir);
+
+    // ALL mode should have energy in both low and high regions (broadband)
+    float lowEnergy = 0.0f, highEnergy = 0.0f;
+    size_t bin300 = freqToBin(300.0f, blockSize, 44100.0f);
+    size_t bin3k = freqToBin(3000.0f, blockSize, 44100.0f);
+
+    for (size_t k = 1; k < bin300 && k < spectrum.size(); ++k)
+        lowEnergy += spectrum[k] * spectrum[k];
+    for (size_t k = bin3k; k < spectrum.size(); ++k)
+        highEnergy += spectrum[k] * spectrum[k];
+
+    // Both low and high regions should have non-trivial energy
+    REQUIRE(lowEnergy > 1e-6f);
+    REQUIRE(highEnergy > 1e-6f);
 }
 
 TEST_CASE("Output crossfade prevents clicks", "[processor][output][crossfade]") {
@@ -718,6 +784,81 @@ TEST_CASE("Filter slope consistent at different sample rates", "[samplerate][dsp
     INFO("96k rolloff at 2x center: " << rolloff96 << " dB");
 
     // Both should show positive rolloff (center louder than 2x for bandpass)
+    REQUIRE(rolloff44 > 0.0f);
+    REQUIRE(rolloff96 > 0.0f);
     // and the rolloff should be within 3dB of each other (consistent slope)
     REQUIRE(std::abs(rolloff44 - rolloff96) < 3.0f);
+}
+
+// ============================================================================
+// --- Additional Coverage Tests ---
+// ============================================================================
+
+TEST_CASE("setStateInformation rejects valid XML with wrong tag", "[state]") {
+    ThreeSistersProcessor processor;
+    processor.prepareToPlay(44100.0, 512);
+
+    juce::XmlElement wrongTag("WRONG_TAG");
+    wrongTag.setAttribute("FREQ", 0.9);
+    juce::MemoryBlock block;
+    juce::AudioProcessor::copyXmlToBinary(wrongTag, block);
+
+    processor.setStateInformation(block.getData(), static_cast<int>(block.getSize()));
+
+    // FREQ should remain at default
+    REQUIRE_THAT(static_cast<double>(processor.apvts.getRawParameterValue("FREQ")->load()),
+                 Catch::Matchers::WithinAbs(0.5, 0.01));
+}
+
+TEST_CASE("Restored state affects processBlock output", "[state][dsp]") {
+    const int blockSize = 4096;
+    juce::MidiBuffer midi;
+
+    // Helper to get spectral peak from a processor
+    auto getPeakFreq = [&](ThreeSistersProcessor& proc) {
+        proc.prepareToPlay(44100.0, blockSize);
+
+        for (int b = 0; b < 8; ++b) {
+            juce::AudioBuffer<float> settle(2, blockSize);
+            settle.clear();
+            proc.processBlock(settle, midi);
+        }
+
+        juce::AudioBuffer<float> buf(2, blockSize);
+        buf.clear();
+        buf.setSample(0, 0, 1.0f);
+        buf.setSample(1, 0, 1.0f);
+        proc.processBlock(buf, midi);
+
+        std::vector<float> ir(blockSize);
+        for (int i = 0; i < blockSize; ++i)
+            ir[i] = buf.getSample(0, i);
+
+        auto spectrum = magnitudeSpectrum(ir);
+        return findPeakFrequency(spectrum, 44100.0f,
+                                  static_cast<size_t>(blockSize), 50.0f, 10000.0f);
+    };
+
+    // Save state with FREQ set high (~0.9) and OUTPUT=CENTRE
+    juce::MemoryBlock savedState;
+    {
+        ThreeSistersProcessor proc;
+        proc.apvts.getParameter("FREQ")->setValueNotifyingHost(0.9f);
+        proc.apvts.getParameter("OUTPUT")->setValueNotifyingHost(1.0f / 3.0f);
+        proc.getStateInformation(savedState);
+    }
+
+    // Restore onto fresh processor and verify DSP uses restored params
+    ThreeSistersProcessor restored;
+    restored.setStateInformation(savedState.getData(), static_cast<int>(savedState.getSize()));
+    float restoredPeak = getPeakFreq(restored);
+
+    // Default FREQ processor for comparison
+    ThreeSistersProcessor defaultProc;
+    defaultProc.apvts.getParameter("OUTPUT")->setValueNotifyingHost(1.0f / 3.0f);
+    float defaultPeak = getPeakFreq(defaultProc);
+
+    // Restored peak should be significantly higher than default (0.9 vs 0.5 FREQ)
+    INFO("Restored peak: " << restoredPeak << " Hz, Default peak: " << defaultPeak << " Hz");
+    REQUIRE(restoredPeak > defaultPeak * 1.5f);
 }

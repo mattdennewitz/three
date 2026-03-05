@@ -1,5 +1,4 @@
 #include "PluginProcessor.h"
-#include "PluginEditor.h"
 
 ThreeSistersProcessor::ThreeSistersProcessor()
     : AudioProcessor(BusesProperties()
@@ -90,20 +89,15 @@ void ThreeSistersProcessor::prepareToPlay(double sampleRate, int /*samplesPerBlo
 
     // Prepare output gain smoothers (~5ms crossfade)
     for (int ch = 0; ch < 2; ++ch)
-        for (int tap = 0; tap < 4; ++tap)
+        for (int tap = 0; tap < 3; ++tap)
             outputGain[ch][tap].prepare(5.0f, fs);
 
     // Read current OUTPUT selection and set gain targets
     int currentOutput = static_cast<int>(outputParam->load());
     for (int ch = 0; ch < 2; ++ch) {
-        for (int tap = 0; tap < 4; ++tap) {
-            float target = 0.0f;
-            if (currentOutput == 3) {
-                // ALL: low + centre + high (taps 0,1,2 active; tap 3 = ALL not used directly)
-                target = (tap < 3) ? 1.0f : 0.0f;
-            } else {
-                target = (tap == currentOutput) ? 1.0f : 0.0f;
-            }
+        for (int tap = 0; tap < 3; ++tap) {
+            // ALL (3): all three taps active; otherwise only the selected tap
+            float target = (currentOutput == 3 || tap == currentOutput) ? 1.0f : 0.0f;
             outputGain[ch][tap].setTarget(target);
             outputGain[ch][tap].snapToTarget();
         }
@@ -129,9 +123,12 @@ void ThreeSistersProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     juce::ignoreUnused(midiMessages);
 
     const int numSamples = buffer.getNumSamples();
+    if (numSamples == 0)
+        return;
+
     const int numChannels = std::min(buffer.getNumChannels(), 2);
 
-    // Read all parameters from APVTS (atomic loads -- realtime safe)
+    // Read parameters via cached atomic pointers (lock-free, realtime safe)
     float freq    = freqParam->load();
     float span    = spanParam->load();
     float quality = qualityParam->load();
@@ -149,14 +146,8 @@ void ThreeSistersProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     // Update output gain targets if output selection changed
     if (output != previousOutput) {
         for (int ch = 0; ch < numChannels; ++ch) {
-            for (int tap = 0; tap < 4; ++tap) {
-                float target = 0.0f;
-                if (output == 3) {
-                    // ALL: sum of low + centre + high
-                    target = (tap < 3) ? 1.0f : 0.0f;
-                } else {
-                    target = (tap == output) ? 1.0f : 0.0f;
-                }
+            for (int tap = 0; tap < 3; ++tap) {
+                float target = (output == 3 || tap == output) ? 1.0f : 0.0f;
                 outputGain[ch][tap].setTarget(target);
             }
         }
@@ -170,13 +161,10 @@ void ThreeSistersProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         for (int i = 0; i < numSamples; ++i) {
             float input = channelData[i];
 
-            // Process through engine
             dsp::EngineOutput engineOut = engines[ch].process(input);
 
-            // 4-tap weighted output: gains[0]*low + gains[1]*centre + gains[2]*high + gains[3]*all
-            // Note: tap 3 (ALL) is engine.all = low+centre+high, but we implement ALL
-            // as gains[0..2] = 1.0 so the sum is computed as individual taps.
-            // Tap 3 gain is always 0 -- ALL mode sets taps 0,1,2 to 1.0 instead.
+            // Weighted output: gains[0]*low + gains[1]*centre + gains[2]*high.
+            // ALL mode sets all three gains to 1.0; crossfade smooths transitions.
             float out = outputGain[ch][0].next() * engineOut.low
                       + outputGain[ch][1].next() * engineOut.centre
                       + outputGain[ch][2].next() * engineOut.high;
@@ -201,22 +189,49 @@ void ThreeSistersProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
+    if (xml == nullptr)
+    {
+        jassertfalse;
+        return;
+    }
     xml->setAttribute("pluginVersion", 1);
     copyXmlToBinary(*xml, destData);
 }
 
 void ThreeSistersProcessor::setStateInformation(const void* data, int sizeInBytes)
 {
+    if (data == nullptr || sizeInBytes <= 0)
+        return;
+
     std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, sizeInBytes));
     if (xml == nullptr)
+    {
+        DBG("Three Sisters: setStateInformation failed -- could not parse XML from "
+            + juce::String(sizeInBytes) + " bytes");
+        jassertfalse;
         return;
+    }
     if (!xml->hasTagName(apvts.state.getType()))
+    {
+        DBG("Three Sisters: setStateInformation failed -- expected tag '"
+            + apvts.state.getType().toString() + "' but got '" + xml->getTagName() + "'");
+        jassertfalse;
         return;
+    }
 
-    // Read version for future migration logic
-    // int version = xml->getIntAttribute("pluginVersion", 1);
+    // Version stored in XML for future migration (see getStateInformation)
+    int version = xml->getIntAttribute("pluginVersion", 1);
+    jassert(version >= 1);
+    juce::ignoreUnused(version);
 
-    apvts.replaceState(juce::ValueTree::fromXml(*xml));
+    auto newState = juce::ValueTree::fromXml(*xml);
+    if (!newState.isValid())
+    {
+        DBG("Three Sisters: setStateInformation failed -- XML did not produce a valid ValueTree");
+        jassertfalse;
+        return;
+    }
+    apvts.replaceState(newState);
 }
 
 // Plugin instantiation

@@ -49,10 +49,10 @@ private:
     std::atomic<float>* modeParam = nullptr;
     std::atomic<float>* outputParam = nullptr;
 
-    // Output gain smoothers: 4 per channel (LOW, CENTRE, HIGH, ALL)
-    dsp::ParameterSmoother outputGain[2][4];
+    // Per-channel output gain smoothers for the three band taps (LOW, CENTRE, HIGH)
+    dsp::ParameterSmoother outputGain[2][3];
 
-    // Previous output selection for change detection
+    // Previous output selection for change detection (audio thread only)
     int previousOutput = 3;  // default ALL
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ThreeSistersProcessor)
