@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: in-progress
-last_updated: "2026-03-05T14:33:49Z"
+status: complete
+last_updated: "2026-03-05T14:54:45.718Z"
 progress:
   total_phases: 5
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 10
-  completed_plans: 9
+  completed_plans: 10
 ---
 
 # Project State
@@ -18,23 +18,23 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-03)
 
 **Core value:** Faithful recreation of the Three Sisters filter topology and sound character
-**Current focus:** Phase 5 in progress -- UI and oversampling, plan 1 (oversampling) complete
+**Current focus:** All phases complete -- v1.0 milestone achieved
 
 ## Current Position
 
 Phase: 5 of 5 (UI and Oversampling)
-Plan: 1 of 2 in current phase
-Status: Plan 05-01 complete (oversampling), Plan 05-02 (UI editor) remaining
-Last activity: 2026-03-05 -- Completed 05-01-PLAN.md (configurable IIR polyphase oversampling)
+Plan: 2 of 2 in current phase (complete)
+Status: All plans complete -- v1.0 milestone finished
+Last activity: 2026-03-05 -- Completed 05-02-PLAN.md (custom plugin editor with frequency response display)
 
-Progress: [█████████░] 90%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 9
+- Total plans completed: 10
 - Average duration: 6.1min
-- Total execution time: 0.92 hours
+- Total execution time: 1.02 hours
 
 **By Phase:**
 
@@ -44,10 +44,10 @@ Progress: [█████████░] 90%
 | 02-core-dsp | 2 | 16min | 8min |
 | 03-engine | 2 | 14min | 7min |
 | 04-processor | 2 | 9min | 4.5min |
-| 05-ui-and-oversampling | 1/2 | 6min | 6min |
+| 05-ui-and-oversampling | 2/2 | 12min | 6min |
 
 **Recent Trend:**
-- Last 5 plans: 10min, 4min, 5min, 4min, 6min
+- Last 5 plans: 4min, 5min, 4min, 6min, 6min
 - Trend: stable
 
 *Updated after each plan completion*
@@ -88,6 +88,9 @@ Recent decisions affecting current work:
 - IIR polyphase oversampling via juce::dsp::Oversampling with filterHalfBandPolyphaseIIR (minimum phase, low latency)
 - Output gain smoothers at base sample rate during oversampling (acceptable time constant variation)
 - Skip one buffer on oversampling factor change (prepareToPlay reinitializes safely)
+- [Phase 05]: Header-only UI components (LookAndFeel, FrequencyResponseDisplay) in src/ui/
+- [Phase 05]: SVF frequency response visualization uses linear (non-saturated) transfer function -- standard practice
+- [Phase 05]: Band colors: blue (LOW), green (CENTRE), rose (HIGH) complement amber accent on dark background
 
 ### Pending Todos
 
@@ -100,5 +103,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-05
-Stopped at: Completed 05-01-PLAN.md (configurable IIR polyphase oversampling)
+Stopped at: Completed 05-02-PLAN.md (custom plugin editor) -- all v1.0 plans complete
 Resume file: None

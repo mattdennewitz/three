@@ -43,9 +43,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### User Interface
 
-- [ ] **UI-01**: Minimal, functional UI with knobs for FREQ, SPAN, QUALITY
-- [ ] **UI-02**: Mode toggle control (crossover/formant)
-- [ ] **UI-03**: Output selector control (LOW/CENTRE/HIGH/ALL)
+- [x] **UI-01**: Minimal, functional UI with knobs for FREQ, SPAN, QUALITY
+- [x] **UI-02**: Mode toggle control (crossover/formant)
+- [x] **UI-03**: Output selector control (LOW/CENTRE/HIGH/ALL)
 - [x] **UI-04**: Oversampling selector control (off/2x/4x)
 
 ## v2 Requirements
@@ -108,9 +108,9 @@ Deferred to future release. Tracked but not in current roadmap.
 | INT-03 | Phase 4 | Complete |
 | INT-04 | Phase 4 | Complete |
 | INT-05 | Phase 5 | Complete |
-| UI-01 | Phase 5 | Pending |
-| UI-02 | Phase 5 | Pending |
-| UI-03 | Phase 5 | Pending |
+| UI-01 | Phase 5 | Complete |
+| UI-02 | Phase 5 | Complete |
+| UI-03 | Phase 5 | Complete |
 | UI-04 | Phase 5 | Complete |
 
 **Coverage:**
