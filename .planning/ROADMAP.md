@@ -91,10 +91,11 @@ Plans:
   2. Mode toggle switches between crossover and formant modes visually and audibly
   3. Output selector control switches between LOW/CENTRE/HIGH/ALL with visual indication of current selection
   4. Oversampling selector (off/2x/4x) is available in the UI and produces audible quality improvement at high frequencies and high resonance when enabled
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 05-01: TBD
+- [ ] 05-01-PLAN.md -- Oversampling DSP: OVERSAMPLE parameter, juce_dsp integration, IIR polyphase oversampling (OFF/2x/4x), TDD
+- [ ] 05-02-PLAN.md -- Custom editor: LookAndFeel, flat-arc knobs, button selectors, frequency response display, human-verify checkpoint
 
 ## Progress
 
